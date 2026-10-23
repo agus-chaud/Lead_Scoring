@@ -208,3 +208,36 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 **Código afectado:** `08_agente/tests/fakes.py`, `08_agente/tests/test_graph_skeleton.py`; tests de integración y contrato en el subentregable 3.
 
 ---
+
+## AGT-012: Reducers del state: `avisos` acumula, el resto reemplaza
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** En `TriageState`, la clave `avisos` se declara con un reducer que acumula (`Annotated[list[str], operator.add]`); todas las demás claves usan la regla por defecto de LangGraph, que reemplaza el valor anterior.
+
+Un **reducer** es la regla que aplica LangGraph cuando un nodo devuelve una clave que ya tiene valor en el state. Hay dos comportamientos:
+
+| Regla | Qué pasa | Clave del agente | Por qué |
+|---|---|---|---|
+| Por defecto: reemplazar | El valor nuevo pisa al viejo | `nota`, `intentos_nota`, `fallas_guardrail`, `nivel`… | En el reintento, la nota vacía del primer intento ya no sirve; solo importa la última |
+| `operator.add`: acumular | LangGraph hace `lista_vieja + lista_nueva` | `avisos` | Cada nodo descubre problemas distintos y todos tienen que llegar a la nota |
+
+Ejemplo concreto (a partir del subentregable 2):
+
+```text
+validar_entrada → avisos = ["ocupacion tenía un valor no reconocido"]
+explicar        → avisos = ["Faltan datos de: ocupacion"]          (viene del MCP)
+state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan datos de: ocupacion"]
+```
+
+**Alternativa descartada:** (1) Dejar `avisos` con la regla por defecto. (2) Que cada nodo lea la lista actual, le agregue lo suyo y devuelva la lista completa.
+
+**Por qué la descartamos:** (1) El aviso de `explicar` borraría el de `validar_entrada` sin dar ningún error: la nota perdería la advertencia de que entró texto raro en un campo, y eso viola S8 (propagar siempre los avisos). (2) Funciona, pero obliga a cada nodo a conocer y copiar lo que hicieron los anteriores; si un nodo nuevo se olvida de copiar, vuelve el bug de (1). Con el reducer, cada nodo devuelve solo lo que descubrió y la regla de combinación vive en un único lugar.
+
+**Conclusión:** Al agregar una clave al state, decidir explícitamente si varios nodos pueden escribirla. Si la escriben varios y todos los valores importan, declararle un reducer; si solo vale el último, dejar la regla por defecto. Nunca acumular a mano dentro de los nodos.
+
+**Lección aprendida:** El state funciona como una carpeta que pasa de escritorio en escritorio en una oficina: cada empleado completa su sección y la pasa. Nadie vuelve a escribir la carpeta entera. El reducer es la instrucción impresa en una sección: "escribí debajo de lo que ya hay" (acumular) o "tachá y escribí encima" (reemplazar).
+
+**Código afectado:** `08_agente/triage/state.py`.
+
+---
