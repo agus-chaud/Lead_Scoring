@@ -23,7 +23,7 @@ Rama: feat/agente-triage | Entrega: ask-on-risk, un subentregable por vez con ap
 - [x] T1 (S1,S2,S3) Grafo esqueleto con puertos y fakes: state, nodos, aristas condicionales, reintento y plantilla | inline | RED: ModuleNotFoundError triage.graph; GREEN: 11 tests | commit: feat(agente) grafo esqueleto
 - [x] T2 (S7,S9) Guardrails de entrada (allowlist 3 capas, rangos, campos inventados, críticos) | inline | RED: ModuleNotFoundError triage.guardrails_entrada + 3 tests de integración (ocupación inyectada 0,338 en lugar de 0,154; `GOOGLE` 0,689 en lugar de 0,452; `visitas_total` 31 terminaba en `error`); GREEN: 49 tests | commit: feat(agente) guardrails de entrada
 - [x] T3 (S4,S8) Cliente MCP stdio, nodos puntuar/explicar con cross-check (hecha antes que T2, L7) | inline | RED: ModuleNotFoundError triage.mcp_scoring; GREEN: 20 tests (12 rápidos + 8 de integración); mutación del doble detectada por el test de contrato | commit: feat(agente) conexion MCP real
-- [ ] T4 (S3,S7) Decidir: umbrales a config, bordes, provisional | inline | — | —
+- [x] T4 (S3,S7) Decidir: umbrales a config, bordes, provisional | inline | RED: ImportError cargar_ajustes; GREEN: 60 tests | commit: feat(agente) umbrales en archivo
 - [ ] T5 (S5,S6) Adaptadores LLM y redactar_nota | inline | — | —
 - [ ] T6 (S2,S8,S9) Guardrails de salida, reintento, plantilla | inline | — | —
 - [ ] T7 (S10) Script del golden set | inline | — | —
@@ -52,4 +52,7 @@ Rama: feat/agente-triage | Entrega: ask-on-risk, un subentregable por vez con ap
 - L11 (2026-10-23, usuario): "explicame ma simple y breve , quiero entender mejor antes dedecidir si apruebo o no" → explicación con la analogía del portero y tres cajas.
 - L12 (2026-10-23, usuario): "apruebo.  no te metas con la validacion del Nombre de campo inventado, no vale la pena. esto es un proyecto personal nomas, no va a  estar productivo" → allowlist aprobada; el aviso de campo inventado nombra el campo tal cual (AGT-015, riesgo aceptado).
 - T2 (2026-10-23): `triage/guardrails_entrada.py` (allowlist en 3 capas, numéricos estrictos, campos inventados, `pedir_datos` con motivos fijos de la ficha). State nuevo: `valores_no_vistos`, `pedir_datos`. El lead validado omite los faltantes. Decisiones AGT-014, AGT-015 y AGT-016. El test de integración del rechazo de la API ahora espera `rechazado` y comprueba que la API también devuelve 422. Risk: none (paquete del agente; no se tocaron API, MCP ni modelo).
-- NEXT: T4 (decidir: umbrales a configuración, bordes, provisional), con aprobación del usuario.
+- L13 (2026-10-23, usuario): "explicame simple y breve que es la t4" → explicada: cortes ya aplicados desde T1; faltaba sacarlos del código, validarlos y fijar el caso provisional.
+- L14 (2026-10-23, usuario): "dale, ejecuta t4".
+- T4 (2026-10-23): umbrales en `08_agente/umbrales.json` con nota `_estado`; `cargar_ajustes()` valida números entre 0 y 1, orden, claves faltantes y desconocidas (AGT-017); `build_graph` usa el archivo si no recibe `ajustes`. Bordes ya cubiertos por `test_level_follows_provisional_thresholds` (T1); caso provisional sin tope cubierto por `test_missing_critical_fields_ask_for_data_and_still_score_provisionally` (T2). `TriageConfig()` sin umbrales ya no es válido (solo lo usaba un test de integración, actualizado). Risk: none.
+- NEXT: T5 (adaptadores LLM y `redactar_nota`), con aprobación del usuario.

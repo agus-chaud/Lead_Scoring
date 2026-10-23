@@ -315,3 +315,21 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Código afectado:** `08_agente/triage/guardrails_entrada.py`, `08_agente/triage/nodes.py`, `08_agente/tests/test_input_guardrails.py`, `08_agente/tests/test_mcp_integration.py`.
 
 ---
+
+## AGT-017: Umbrales en un archivo validado al cargar
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Los umbrales de AGT-004 salen del código y pasan a `08_agente/umbrales.json`, con una nota `_estado` que recuerda que están pendientes de aprobación de negocio. `cargar_ajustes()` lee el archivo, ignora las claves que empiezan con `_` y construye `TriageConfig`, que valida al crearse: cada umbral es un número entre 0 y 1, `umbral_seguimiento` es menor que `umbral_contactar_ya`, y no hay claves faltantes ni desconocidas. Si `triage_lead` no recibe `ajustes`, usa el archivo. `TriageConfig` ya no trae umbrales por defecto.
+
+**Alternativa descartada:** (1) Dejar los umbrales como valores por defecto en `config.py`. (2) Leerlos de variables de entorno. (3) Cargar el archivo sin validarlo.
+
+**Por qué la descartamos:** (1) Cambiar un corte obligaría a tocar código y hacer un commit, y los cortes van a cambiar cuando negocio los apruebe. Mantener valores por defecto además del archivo dejaría dos fuentes de verdad. (2) Con dos números relacionados entre sí, un archivo versionado muestra el valor vigente y su historia en git; una variable de entorno no deja rastro. (3) Un archivo con `umbral_seguimiento` en 0,80 y `umbral_contactar_ya` en 0,70, o con la clave `umbral_seguimeinto`, clasificaría mal todos los leads sin un solo error.
+
+**Conclusión:** El agente se niega a arrancar con umbrales inválidos y dice qué está mal. Cambiar un corte es editar un número en `umbrales.json`.
+
+**Lección aprendida:** Una clave mal escrita es el error de configuración más silencioso: sin el chequeo de claves desconocidas, la clave correcta faltaría o, con valores por defecto, se usaría el valor viejo sin aviso.
+
+**Código afectado:** `08_agente/umbrales.json`, `08_agente/triage/config.py`, `08_agente/triage/graph.py`, `08_agente/tests/test_config.py`, `08_agente/tests/test_mcp_integration.py`.
+
+---

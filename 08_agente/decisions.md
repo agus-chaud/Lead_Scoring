@@ -28,6 +28,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 | AGT-014 | calidad-datos | Allowlist concreta: entrenamiento, variantes obvias y valores reales no vistos como faltante |
 | AGT-015 | calidad-datos | El aviso de un campo inventado repite su nombre: riesgo aceptado en un proyecto personal |
 | AGT-016 | calidad-datos | Numéricos estrictos y `pedir_datos` con motivo fijo de la ficha del modelo |
+| AGT-017 | despliegue | Umbrales en `umbrales.json`, validados al cargar: un archivo inválido frena el agente |
 
 ---
 
@@ -74,3 +75,5 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 **AGT-015 — Nombre de campo inventado sin filtrar.** El aviso nombra el campo descartado tal cual llegó, nunca su valor. **Por qué:** el usuario aceptó el riesgo de que un nombre inyectado llegue al LLM por `avisos`: «esto es un proyecto personal nomas, no va a estar productivo». **Regla:** si el agente pasa a producción, filtrar ese nombre es lo primero.
 
 **AGT-016 — Numéricos estrictos y pedido de datos críticos.** Se rechazan texto, booleanos, NaN, negativos, `visitas_total` > 30, `paginas_vistas_visita` > 20 y la entrada que no es un objeto; si falta un crítico, `provisional: true` y `pedir_datos` con un motivo fijo tomado de la ficha del modelo. **Por qué:** la API rechaza lo mismo (422), pero el agente lo frena antes y con motivo legible, y además cubre negativos y lista vacía; el motivo es un hecho, no texto para el LLM. **Regla:** nunca convertir texto a número; los motivos de `pedir_datos` salen de `MOTIVOS_CRITICOS`.
+
+**AGT-017 — Umbrales en archivo validado.** Los cortes de AGT-004 viven en `08_agente/umbrales.json` (las claves con `_` son notas) y `cargar_ajustes` los valida: números entre 0 y 1, `umbral_seguimiento` menor que `umbral_contactar_ya`, sin claves faltantes ni desconocidas. Si algo falla, el agente no arranca y el error dice por qué. **Por qué:** los umbrales están pendientes de aprobación de negocio y van a cambiar; un archivo mal escrito (cortes invertidos o una clave con un error de tipeo) clasificaría mal todos los leads sin dar error. **Regla:** cambiar cortes solo en `umbrales.json`; nunca dejar un valor por defecto en el código que compita con el archivo.

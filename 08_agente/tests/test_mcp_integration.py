@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from tests.fakes import FakeLLM, FakeScoring
-from triage.config import TriageConfig
+from triage.config import cargar_ajustes
 from triage.graph import triage_lead
 from triage.mcp_scoring import McpScoring
 
@@ -21,7 +21,8 @@ LEAD = {
 LEAD_SIN_OCUPACION = {k: v for k, v in LEAD.items() if k != "ocupacion"}
 
 
-def _nivel_esperado(score: float, ajustes: TriageConfig = TriageConfig()) -> str:
+def _nivel_esperado(score: float) -> str:
+    ajustes = cargar_ajustes()
     if score >= ajustes.umbral_contactar_ya:
         return "contactar_ya"
     return "seguimiento" if score >= ajustes.umbral_seguimiento else "descartar"

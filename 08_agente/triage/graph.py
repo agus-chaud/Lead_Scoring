@@ -7,7 +7,7 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from triage import nodes
-from triage.config import TriageConfig
+from triage.config import TriageConfig, cargar_ajustes
 from triage.ports import LLMClient, ScoringPort
 from triage.state import TriageState
 
@@ -42,7 +42,7 @@ def build_graph(scoring: ScoringPort, llm: LLMClient, ajustes: TriageConfig | No
     The settings travel as `ajustes`: LangGraph reserves the parameter name `config`
     for its own RunnableConfig and would try to fill it.
     """
-    ajustes = ajustes or TriageConfig()
+    ajustes = ajustes or cargar_ajustes()
     builder = StateGraph(TriageState)
 
     builder.add_node("validar_entrada", nodes.validar_entrada)
