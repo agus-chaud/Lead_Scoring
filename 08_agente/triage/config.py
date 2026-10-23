@@ -7,7 +7,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class TriageConfig:
     umbral_contactar_ya: float = 0.70
-    umbral_nurturing: float = 0.30
+    umbral_seguimiento: float = 0.30
     # One LLM attempt plus one retry, then the deterministic template (AGT-009).
     max_intentos_nota: int = 2
     modelo_nota: str = "claude-sonnet-5-5"

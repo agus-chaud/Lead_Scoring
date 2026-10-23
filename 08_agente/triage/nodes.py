@@ -56,8 +56,8 @@ def decidir(state: TriageState, ajustes: TriageConfig) -> dict[str, Any]:
     score = state["score"]["score"]
     if score >= ajustes.umbral_contactar_ya:
         nivel: Nivel = "contactar_ya"
-    elif score >= ajustes.umbral_nurturing:
-        nivel = "nurturing"
+    elif score >= ajustes.umbral_seguimiento:
+        nivel = "seguimiento"
     else:
         nivel = "descartar"
     return {"nivel": nivel}

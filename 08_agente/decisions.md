@@ -1,7 +1,6 @@
 # Registro de Decisiones del Agente
 
-Por qué se tomó cada decisión del agente de triage; el código ya explica qué se hizo.
-Formato corto: decisión → por qué (con la cifra clave) → regla a futuro.
+Por qué se tomó cada decisión del agente de triage; 
 
 **El razonamiento completo, con todas las cifras, alternativas descartadas y código afectado, está en [`decisions_detalle.md`](decisions_detalle.md)**, con los mismos IDs y el mismo orden. Las decisiones superadas no se borran de ninguno de los dos archivos.
 
@@ -16,12 +15,14 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 | AGT-001 | despliegue | Sonnet 5.5 redacta la nota, Opus 5.5 juzga; Haiku 5.5 solo para comparar en evals |
 | AGT-002 | setup | Agente en `08_agente/`, invocable por función `triage_lead` y por CLI sobre la misma función |
 | AGT-003 | trazabilidad | Prefijo propio `AGT-NNN` para las decisiones del agente |
-| AGT-004 | despliegue | Umbrales provisionales: `contactar_ya` ≥ 0,70, `nurturing` 0,30–0,70, `descartar` < 0,30 |
+| AGT-004 | despliegue | Umbrales provisionales: `contactar_ya` ≥ 0,70, `seguimiento` 0,30–0,70, `descartar` < 0,30 |
 | AGT-005 | calidad-datos | Cinco datos críticos: si falta uno, pedirlo y puntuar igual de forma provisional |
 | AGT-006 | despliegue | Un lead provisional conserva el nivel de su score, sin tope |
 | AGT-007 | calidad-datos | Allowlist categórica en tres capas; lo no reconocido se trata como faltante |
 | AGT-008 | despliegue | Interfaz común `LLMClient` con adaptadores; el grafo recibe sus dependencias |
 | AGT-009 | despliegue | Un reintento ante falla del guardrail de salida y nota de plantilla como respaldo |
+| AGT-010 | despliegue | LangGraph como workflow: el código elige el camino, el LLM solo redacta |
+| AGT-011 | transversal | Tests en dos capas: dobles de prueba para la lógica y sistema real para la conexión |
 
 ---
 
@@ -42,7 +43,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 
 **AGT-003 — Numeración propia.** Las decisiones del agente usan `AGT-NNN` en `08_agente/`; DEC-020 en la raíz las resume. **Por qué:** con dos series `DEC` las citas a DEC-014 serían ambiguas, y la numeración global ya chocó una vez (DEC-019 la tomó el modelo con splines durante el diseño). **Regla:** `DEC` es la raíz, `AGT` es el agente.
 
-**AGT-004 — Umbrales provisionales.** `contactar_ya` ≥ 0,70 (~25% de los leads, ~89% compra), `nurturing` 0,30–0,70 (~21%, ~51%), `descartar` < 0,30 (~54%, ~9%), configurables y pendientes de aprobación de negocio. **Por qué:** el modelo está bien calibrado en validación (≥ 0,90 compra 97%, < 0,10 compra 4%), y DEC-013 no fija umbrales comerciales. **Regla:** nunca justificar un nivel con la `prediccion` 0,5 de la API; cambiar cortes solo en la configuración.
+**AGT-004 — Umbrales provisionales.** `contactar_ya` ≥ 0,70 (~25% de los leads, ~89% compra), `seguimiento` 0,30–0,70 (~21%, ~51%), `descartar` < 0,30 (~54%, ~9%), configurables y pendientes de aprobación de negocio. **Por qué:** el modelo está bien calibrado en validación (≥ 0,90 compra 97%, < 0,10 compra 4%), y DEC-013 no fija umbrales comerciales. **Regla:** nunca justificar un nivel con la `prediccion` 0,5 de la API; cambiar cortes solo en la configuración.
 
 **AGT-005 — Datos críticos.** `origen`, `no_enviar_email`, `descarga_lm`, `tiempo_en_site_total` y `ult_actividad` son críticos: si falta uno, se devuelve `pedir_datos` con el motivo de cada campo y se puntúa igual como provisional. **Por qué:** faltan 0–1% en validación y su ausencia deja un score sin respaldo, mientras que los scores de marketing faltan en el 45% y el modelo sabe tratarlos. **Regla:** pedir el dato y puntuar con bandera; nunca inventar el valor.
 
@@ -53,3 +54,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 **AGT-008 — Puertos y adaptadores.** El grafo usa `LLMClient` y `ScoringPort`; Anthropic se prueba en vivo y OpenAI y Gemini quedan como "implementado, no probado contra la API real". **Por qué:** el requisito es ser agnóstico de proveedor y no hay keys de OpenAI ni Gemini; LangGraph no necesita LangChain. **Regla:** el grafo nunca importa un SDK ni el cliente MCP; un proveedor es "probado" solo tras correr las evals en su API.
 
 **AGT-009 — Reintento y plantilla.** Si la nota falla el guardrail, se reintenta una vez con el feedback y, si vuelve a fallar, se entrega una nota de plantilla determinista. **Por qué:** un bucle sin tope puede no terminar, y sin nota el vendedor pierde información correcta. **Regla:** toda salida de LLM tiene límite de intentos y respaldo determinista; medir en evals cuántas notas caen en plantilla.
+
+**AGT-010 — LangGraph como workflow.** El agente es un diagrama de flujo fijo en LangGraph: nodos que comparten un state, rutas decididas por código y el LLM solo en `redactar_nota`. **Por qué:** el flujo cabría en ~40 líneas de Python plano, pero LangGraph aporta el bucle de reintento con state, el `stream` paso a paso, el diagrama generado desde el código y la opción futura de pausar en `pedir_datos`; un agente autónomo se descartó porque un texto inyectado en el lead podría desviar el camino, y se perderían reproducibilidad, auditoría y tests rápidos. El state funciona como una carpeta que pasa de escritorio en escritorio en una oficina: cada empleado completa su sección y la pasa. Nadie vuelve a escribir la carpeta entera; un reducer (`operator.add` en `avisos`) hace que esa sección acumule en lugar de pisar. **Regla:** si los pasos se conocen de antemano, workflow con rutas en código; nunca dejar que texto del lead o del LLM decida una arista.
+
+**AGT-011 — Tests en dos capas.** La lógica del grafo se prueba con dobles (`FakeScoring`, `FakeLLM`) y la conexión con tests de integración contra la API y el MCP reales, más un test de contrato entre doble y sistema real. **Por qué:** los dobles prueban en milisegundos casos difíciles de provocar en el sistema real, pero pueden mentir sobre el formato del MCP y dejar los tests en verde con el agente roto. **Regla:** un test de contrato por cada doble; nunca dar por probada una integración solo con dobles.

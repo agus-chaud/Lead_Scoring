@@ -4,7 +4,7 @@ from __future__ import annotations
 import operator
 from typing import Annotated, Any, Literal, TypedDict
 
-Nivel = Literal["contactar_ya", "nurturing", "descartar"]
+Nivel = Literal["contactar_ya", "seguimiento", "descartar"]
 
 
 class TriageState(TypedDict, total=False):
