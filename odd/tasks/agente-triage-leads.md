@@ -20,7 +20,7 @@ Rama: feat/agente-triage | Entrega: ask-on-risk, un subentregable por vez con ap
 
 ## Tasks
 - [x] T0 (S12,S13) Setup: rama, este documento, esqueleto `08_agente/`, AGT-001..AGT-008, DEC-020, dependencias | inline | estructura creada | commit: chore(agente) setup
-- [ ] T1 (S1,S2,S3) Grafo esqueleto con puertos y fakes: state, nodos, aristas condicionales, reintento y plantilla | inline | — | —
+- [x] T1 (S1,S2,S3) Grafo esqueleto con puertos y fakes: state, nodos, aristas condicionales, reintento y plantilla | inline | RED: ModuleNotFoundError triage.graph; GREEN: 11 tests | commit: feat(agente) grafo esqueleto
 - [ ] T2 (S7,S9) Guardrails de entrada (allowlist 3 capas, rangos, campos inventados, críticos) | inline | — | —
 - [ ] T3 (S4,S8) Cliente MCP stdio, nodos puntuar/explicar con cross-check | inline | — | —
 - [ ] T4 (S3,S7) Decidir: umbrales a config, bordes, provisional | inline | — | —
@@ -40,3 +40,4 @@ Rama: feat/agente-triage | Entrega: ask-on-risk, un subentregable por vez con ap
 - Hallazgo: distribución de scores en validación bien calibrada (≥0,90 → 97% compra; <0,10 → 4%). Base de los umbrales provisionales.
 - Route declaration: todo inline; ningún Writer trigger aplica (subentregables secuenciales y aprobados de a uno).
 - Entorno: se reutiliza `.venv` de la raíz (scikit-learn 1.9.1); se agregaron langgraph 1.2.16, mcp 1.30.0, anthropic 2.2.0, openai 3.37.0, google-genai 2.33.0, pytest 9.1.1, pytest-asyncio 1.4.0.
+- T1 (2026-10-23): grafo esqueleto con puertos `ScoringPort`/`LLMClient` y fakes. `decidir` ya aplica los umbrales de AGT-004 (T4 los lleva a configuración externa y cubre `provisional`); `validar_entrada` solo exige `id` entero (T2 completa); `check_note` solo rechaza nota vacía (T6 completa). Gotcha: LangGraph reserva el parámetro `config` de los nodos para su `RunnableConfig` (warning al usarlo con otro tipo); los ajustes del agente viajan como `ajustes`. 11 tests verdes. Risk: none (paquete nuevo, no toca código compartido).

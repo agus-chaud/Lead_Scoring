@@ -1,0 +1,101 @@
+"""Graph nodes. Each one reads the state and returns only the keys it changes."""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from triage.config import TriageConfig
+from triage.ports import LLMClient, ScoringPort
+from triage.state import Nivel, TriageState
+
+# Skeleton prompt; the real instructions arrive with the LLM sub-deliverable.
+SYSTEM_NOTA = (
+    "Redactás una nota breve para un vendedor a partir de los datos que recibís. "
+    "No calcules ni cambies el score, el nivel ni los factores: solo citalos."
+)
+
+
+def _porcentaje(valor: float) -> str:
+    return f"{valor * 100:.1f}%".replace(".", ",")
+
+
+def validar_entrada(state: TriageState) -> dict[str, Any]:
+    # Minimal check for the skeleton; the full input guardrail is sub-deliverable 2.
+    lead = dict(state["lead_entrada"])
+    lead_id = lead.get("id")
+    if not isinstance(lead_id, int) or isinstance(lead_id, bool):
+        return {"estado": "rechazado", "motivo": "El lead no tiene un `id` entero."}
+    return {"lead": lead, "provisional": False}
+
+
+def rechazar(state: TriageState) -> dict[str, Any]:
+    # Terminal node: the reason was already set by validar_entrada.
+    return {}
+
+
+def puntuar(state: TriageState, scoring: ScoringPort) -> dict[str, Any]:
+    return {"score": scoring.score(state["lead"])}
+
+
+def explicar(state: TriageState, scoring: ScoringPort) -> dict[str, Any]:
+    explicacion = scoring.explain(state["lead"])
+    return {"explicacion": explicacion, "avisos": list(explicacion.get("avisos", []))}
+
+
+def error_consistencia(state: TriageState) -> dict[str, Any]:
+    return {
+        "estado": "error",
+        "motivo": (
+            f"El score de score_lead ({state['score']['score']}) no coincide con el de "
+            f"explain_score ({state['explicacion']['score']}); no se redacta la nota."
+        ),
+    }
+
+
+def decidir(state: TriageState, ajustes: TriageConfig) -> dict[str, Any]:
+    score = state["score"]["score"]
+    if score >= ajustes.umbral_contactar_ya:
+        nivel: Nivel = "contactar_ya"
+    elif score >= ajustes.umbral_nurturing:
+        nivel = "nurturing"
+    else:
+        nivel = "descartar"
+    return {"nivel": nivel}
+
+
+def redactar_nota(state: TriageState, llm: LLMClient, ajustes: TriageConfig) -> dict[str, Any]:
+    datos = {
+        "nivel": state["nivel"],
+        "provisional": state.get("provisional", False),
+        "score": state["score"]["score"],
+        "explicacion": state["explicacion"],
+        "avisos": state.get("avisos", []),
+    }
+    prompt = "Datos del lead (JSON):\n" + json.dumps(datos, ensure_ascii=False, indent=2)
+    fallas = state.get("fallas_guardrail", [])
+    if fallas:
+        prompt += "\n\nTu nota anterior no pasó la revisión por: " + "; ".join(fallas) + ". Corregila."
+    nota = llm.complete(SYSTEM_NOTA, prompt, ajustes.modelo_nota)
+    return {"nota": nota, "intentos_nota": state.get("intentos_nota", 0) + 1}
+
+
+def check_note(nota: str) -> list[str]:
+    """Output guardrail. Skeleton rule only; the full checks are sub-deliverable 6."""
+    return [] if nota.strip() else ["nota vacía"]
+
+
+def guardrail_salida(state: TriageState) -> dict[str, Any]:
+    fallas = check_note(state["nota"])
+    if fallas:
+        return {"fallas_guardrail": fallas}
+    return {"fallas_guardrail": [], "estado": "ok", "fuente_nota": "llm"}
+
+
+def nota_plantilla(state: TriageState) -> dict[str, Any]:
+    nota = (
+        f"Nivel: {state['nivel']}. Probabilidad de compra estimada: "
+        f"{_porcentaje(state['score']['score'])}."
+    )
+    if state.get("avisos"):
+        nota += " Avisos: " + " ".join(state["avisos"])
+    return {"nota": nota, "estado": "ok", "fuente_nota": "plantilla"}
