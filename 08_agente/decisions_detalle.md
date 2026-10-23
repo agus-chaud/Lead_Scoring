@@ -382,7 +382,9 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 
 **Conclusión:** La nota pasa solo si todo lo que cita está en la respuesta del MCP o en los hechos del guardrail de entrada, y no contradice el nivel.
 
-**Lección aprendida:** Una regla estricta puede rechazar notas correctas (por ejemplo, si el LLM escribe «1,8» en lugar de «1,83»). Eso no rompe nada, porque termina en la plantilla, pero hay que medirlo: la tasa de notas que caen en plantilla es una métrica de las evals (T8). Un test de integración comprueba que una nota que solo repite el `resumen` real del MCP pasa el guardrail.
+**Actualización (23/10/2026):** a pedido del usuario («perdonemos las diferencias en el segundo decimal de las cifras»), cada número permitido también acepta sus formas con un decimal, truncada y redondeada: para `1,87` pasan `1,8` y `1,9`, y `1,7` no.
+
+**Lección aprendida:** Una regla estricta puede rechazar notas correctas. Eso no rompe nada, porque termina en la plantilla, pero hay que medirlo: la tasa de notas que caen en plantilla es una métrica de las evals (T8). Un test de integración comprueba que una nota que solo repite el `resumen` real del MCP pasa el guardrail.
 
 **Código afectado:** `08_agente/triage/guardrails_salida.py`, `08_agente/triage/nodes.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_mcp_integration.py`, `08_agente/tests/fakes.py`.
 

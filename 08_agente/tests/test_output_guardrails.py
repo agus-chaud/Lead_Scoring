@@ -4,13 +4,15 @@ Warnings and the data to request are added by code, so the seller always gets th
 """
 from __future__ import annotations
 
+import pytest
+
 from tests.fakes import FakeLLM, FakeScoring
 from triage.graph import triage_lead
 from triage.guardrails_entrada import MOTIVOS_CRITICOS
 
 LEAD = {"id": 660737, "origen": "API", "no_enviar_email": "No", "descarga_lm": "No",
         "tiempo_en_site_total": 120, "ult_actividad": "Email Opened"}
-RESUMEN = "Probabilidad de compra estimada: 85,0%. Lo que más pesa: tiempo_en_site_total = 120 (x1,83)."
+RESUMEN = "Probabilidad de compra estimada: 85,0%. Lo que más pesa: tiempo_en_site_total = 120 (x1,87)."
 
 
 async def _run(notas, lead=LEAD, **scoring):
@@ -20,13 +22,22 @@ async def _run(notas, lead=LEAD, **scoring):
 
 
 async def test_note_that_only_cites_mcp_facts_passes():
-    nota = "Contactar ya: 85,0% de probabilidad; el tiempo_en_site_total (120) la multiplica por 1,83."
+    nota = "Contactar ya: 85,0% de probabilidad; el tiempo_en_site_total (120) la multiplica por 1,87."
 
     resultado, llm = await _run([nota], score=0.85)
 
     assert resultado["fuente_nota"] == "llm"
     assert nota in resultado["nota"]
     assert len(llm.prompts) == 1
+
+
+@pytest.mark.parametrize(("cifra", "pasa"), [
+    ("1,8", True), ("1,9", True), ("1,87", True), ("1,7", False), ("2", False),
+], ids=["trunca_2do_decimal", "redondea_2do_decimal", "exacta", "cambia_1er_decimal", "cambia_entero"])
+async def test_second_decimal_differences_are_forgiven_but_not_the_first(cifra, pasa):
+    resultado, _ = await _run([f"El tiempo_en_site_total la multiplica por {cifra}.", "Contactar ya."], score=0.85)
+
+    assert (resultado["intentos_nota"] == 1) is pasa
 
 
 async def test_invented_number_fails_and_the_retry_is_told_which_one():

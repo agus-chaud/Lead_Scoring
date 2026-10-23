@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import json
 import re
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from typing import Any
 
 _NUMERO = re.compile(r"\d+(?:[.,]\d+)?")
+_UN_DECIMAL = Decimal("0.1")
 _VARIABLE = re.compile(r"\b[a-z]+(?:_[a-z]+)+\b")
 # How each level can be named in a note; spaces or underscores are both accepted.
 _NIVELES = {
@@ -20,8 +22,17 @@ _NIVELES = {
 }
 
 
-def _numeros(texto: str) -> set[float]:
-    return {float(n.replace(",", ".")) for n in _NUMERO.findall(texto)}
+def _numeros(texto: str) -> set[Decimal]:
+    """Every number in the text, plus its one-decimal forms (truncated and rounded).
+
+    A note may write 1,8 or 1,9 for 1,83: a difference in the second decimal is forgiven,
+    a difference in the first one is not (AGT-020).
+    """
+    numeros = set()
+    for crudo in _NUMERO.findall(texto):
+        valor = Decimal(crudo.replace(",", "."))
+        numeros |= {valor, valor.quantize(_UN_DECIMAL, ROUND_DOWN), valor.quantize(_UN_DECIMAL, ROUND_HALF_UP)}
+    return numeros
 
 
 def check_note(nota: str, datos: dict[str, Any]) -> list[str]:
@@ -31,7 +42,7 @@ def check_note(nota: str, datos: dict[str, Any]) -> list[str]:
     fuente = json.dumps(datos, ensure_ascii=False)
     fallas = []
     permitidos = _numeros(fuente)
-    inventados = sorted({n for n in _NUMERO.findall(nota) if float(n.replace(",", ".")) not in permitidos})
+    inventados = sorted({n for n in _NUMERO.findall(nota) if Decimal(n.replace(",", ".")) not in permitidos})
     if inventados:
         fallas.append(f"citó números que no están en los datos: {', '.join(inventados)}")
     variables = sorted(set(_VARIABLE.findall(nota)) - set(_VARIABLE.findall(fuente)))
