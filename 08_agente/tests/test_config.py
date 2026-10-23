@@ -20,13 +20,6 @@ def _archivo(tmp_path, **umbrales):
     return ruta
 
 
-def test_repository_file_holds_the_provisional_thresholds():
-    ajustes = cargar_ajustes()
-
-    assert ajustes.umbral_contactar_ya == 0.70
-    assert ajustes.umbral_seguimiento == 0.30
-
-
 async def test_changing_the_file_changes_the_level_without_touching_code(tmp_path):
     ajustes = cargar_ajustes(_archivo(tmp_path, umbral_contactar_ya=0.90, umbral_seguimiento=0.50))
 

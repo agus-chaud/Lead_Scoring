@@ -28,19 +28,13 @@ def _nivel_esperado(score: float) -> str:
     return "seguimiento" if score >= ajustes.umbral_seguimiento else "descartar"
 
 
-async def test_agent_reports_the_same_score_the_api_computes(api_url, mcp_scoring):
-    resultado = await triage_lead(LEAD, scoring=mcp_scoring, llm=FakeLLM())
-
-    score_api = httpx.post(f"{api_url}/predict", json=[LEAD]).json()[0]["score"]
-    assert resultado["score"]["score"] == score_api
-
-
 @pytest.mark.parametrize("lead", [LEAD, LEAD_SIN_OCUPACION], ids=["completo", "sin_ocupacion"])
 async def test_real_scores_pass_the_cross_check_and_set_the_level(api_url, mcp_scoring, lead):
     resultado = await triage_lead(lead, scoring=mcp_scoring, llm=FakeLLM())
 
     score_api = httpx.post(f"{api_url}/predict", json=[lead]).json()[0]["score"]
     assert resultado["estado"] == "ok"
+    assert resultado["score"]["score"] == score_api
     assert resultado["nivel"] == _nivel_esperado(score_api)
 
 
@@ -53,7 +47,8 @@ async def test_missing_field_warning_from_the_mcp_reaches_the_result(mcp_scoring
 async def test_leakage_warning_from_the_mcp_reaches_the_result(mcp_scoring):
     resultado = await triage_lead(LEAD, scoring=mcp_scoring, llm=FakeLLM())
 
-    assert any("leakage" in aviso and "ult_actividad" in aviso for aviso in resultado["avisos"])
+    avisos_en_nota = resultado["nota"].split("Avisos:")[1]
+    assert "leakage" in avisos_en_nota and "ult_actividad" in avisos_en_nota
 
 
 async def test_value_the_api_rejects_is_rejected_by_the_agent_first(api_url, mcp_scoring):

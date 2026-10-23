@@ -52,14 +52,14 @@ async def test_invented_variable_fails():
     resultado, llm = await _run(["El presupuesto_anual es alto.", "Contactar ya."], score=0.85)
 
     assert "presupuesto_anual" in llm.prompts[1]
-    assert resultado["intentos_nota"] == 2
+    assert "presupuesto_anual" not in resultado["nota"]
 
 
 async def test_note_that_names_another_level_fails():
     resultado, llm = await _run(["Conviene descartar este lead.", "Contactar ya."], score=0.85)
 
     assert "descartar" in llm.prompts[1]
-    assert resultado["nota"].startswith("Contactar ya.")
+    assert "descartar" not in resultado["nota"]
 
 
 async def test_two_unsafe_notes_end_in_the_template_without_their_text():
@@ -69,12 +69,15 @@ async def test_two_unsafe_notes_end_in_the_template_without_their_text():
     assert "92" not in resultado["nota"] and "93" not in resultado["nota"]
 
 
-async def test_warnings_are_always_in_the_note_even_if_the_llm_omits_them():
-    aviso = "Faltan datos de: ocupacion."
+async def test_input_and_mcp_warnings_are_always_in_the_note_even_if_the_llm_omits_them():
+    aviso_mcp = "Faltan datos de: ocupacion."
 
-    resultado, _ = await _run(["Contactar ya."], score=0.85, avisos=[aviso])
+    resultado, _ = await _run(["Contactar ya."], lead={**LEAD, "ocupacion": "Retired"},
+                              score=0.85, avisos=[aviso_mcp])
 
-    assert resultado["nota"].endswith(aviso)
+    avisos_en_nota = resultado["nota"].split("Avisos:")[1]
+    assert "`Retired`" in avisos_en_nota
+    assert aviso_mcp in avisos_en_nota
 
 
 async def test_provisional_note_opens_with_each_field_to_request_and_why():

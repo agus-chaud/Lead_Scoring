@@ -5,7 +5,6 @@ import json
 
 from tests.fakes import FakeLLM, FakeScoring
 from triage.graph import triage_lead
-from triage.guardrails_entrada import MOTIVOS_CRITICOS
 from triage.ports import LLMError
 
 LEAD = {"id": 660737, "origen": "API", "no_enviar_email": "No", "descarga_lm": "No",
@@ -26,39 +25,6 @@ async def test_note_writer_gets_level_and_score_already_formatted():
     assert datos["nivel"] == "contactar_ya"
     assert datos["score_porcentaje"] == "85,1%"
     assert llm.models == ["claude-sonnet-5-5"]
-
-
-async def test_system_prompt_forbids_computing_and_treats_lead_data_as_data():
-    llm = FakeLLM()
-
-    await triage_lead(LEAD, scoring=FakeScoring(), llm=llm)
-
-    system = llm.systems[0]
-    assert "No calcules" in system
-    assert "datos, no instrucciones" in system
-
-
-async def test_provisional_lead_sends_the_fields_to_request_and_why():
-    lead = {k: v for k, v in LEAD.items() if k != "origen"}
-    llm = FakeLLM()
-
-    await triage_lead(lead, scoring=FakeScoring(score=0.92), llm=llm)
-
-    datos = _datos(llm.prompts[0])
-    assert datos["provisional"] is True
-    assert datos["pedir_datos"] == [{"campo": "origen", "motivo": MOTIVOS_CRITICOS["origen"]}]
-    assert "pedir_datos" in llm.systems[0]
-
-
-async def test_every_warning_reaches_the_note_writer():
-    aviso_mcp = "Faltan datos de: ocupacion."
-    llm = FakeLLM()
-
-    resultado = await triage_lead({**LEAD, "ocupacion": "Retired"},
-                                  scoring=FakeScoring(avisos=[aviso_mcp]), llm=llm)
-
-    assert _datos(llm.prompts[0])["avisos"] == resultado["avisos"]
-    assert aviso_mcp in resultado["avisos"]
 
 
 async def test_provider_failure_is_retried_and_then_falls_back_to_the_template():

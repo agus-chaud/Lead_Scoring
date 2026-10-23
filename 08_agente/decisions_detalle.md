@@ -407,3 +407,21 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Código afectado:** `08_agente/triage/guardrails_salida.py`, `08_agente/triage/nodes.py`, `08_agente/triage/guardrails_entrada.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_input_guardrails.py`, `08_agente/tests/test_graph_skeleton.py`.
 
 ---
+
+## AGT-022: Menos tests y mejores
+
+**Área:** transversal | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Con el criterio de `/smart-testing` («probar comportamiento, no implementación»), la suite pasó de 92 a 76 tests (de 58 a 49 funciones). (1) Preguntas repetidas: se quitaron `test_mcp_warnings_are_kept_in_the_result`, `test_every_warning_reaches_the_note_writer`, `test_input_warnings_and_mcp_warnings_accumulate` (su caso se sumó al test de la nota final), `test_two_failed_notes_fall_back_to_deterministic_template`, `test_provisional_lead_sends_the_fields_to_request_and_why` y `test_agent_reports_the_same_score_the_api_computes` (su verificación pasó al test de cross-check). (2) Tests de implementación: se quitaron `test_happy_path_visits_every_step_in_order`, `test_system_prompt_forbids_computing_and_treats_lead_data_as_data`, `test_every_critical_field_has_a_fixed_reason` y `test_repository_file_holds_the_provisional_thresholds`. (3) Casos de más: números imposibles de 8 a 6, vacíos explícitos de 5 a 3, entrada que no es objeto de 4 a 2. (4) Se reforzaron tres tests para que miren la nota entregada: el aviso de leakage del MCP real, la variable inventada y el nivel ajeno.
+
+**Alternativa descartada:** (1) Mantener todos los tests porque «más tests es más seguridad». (2) Medir calidad por cobertura.
+
+**Por qué la descartamos:** (1) Un test repetido no detecta nada nuevo y suma costo de mantenimiento; un test de implementación (nombres de nodos, texto del prompt) se rompe al refactorizar sin que nada falle para el vendedor. (2) La cobertura no distingue un test que verifica la nota final de uno que solo recorre el código.
+
+**Conclusión:** Cada regla tiene un test, y ese test verifica lo que recibe el vendedor (`nota`, `estado`, `nivel`) o lo que recibe el MCP.
+
+**Lección aprendida:** Varios tests pasaban aunque el agente entregara algo mal: verificaban el reintento o la lista interna `avisos`, pero no la nota final. Por ejemplo, el test de leakage miraba `resultado["avisos"]` cuando S8 pide el aviso «en la nota al vendedor». El número de funciones (58) dice más que el de casos (92), porque un test parametrizado corre varias veces la misma regla.
+
+**Código afectado:** `08_agente/tests/test_graph_skeleton.py`, `08_agente/tests/test_redactar_nota.py`, `08_agente/tests/test_input_guardrails.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_mcp_integration.py`, `08_agente/tests/test_config.py`.
+
+---

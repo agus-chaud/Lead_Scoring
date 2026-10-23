@@ -5,7 +5,7 @@ import pytest
 
 from tests.fakes import FakeLLM, FakeScoring
 from triage.graph import triage_lead
-from triage.guardrails_entrada import CAMPOS_CRITICOS, MOTIVOS_CRITICOS
+from triage.guardrails_entrada import MOTIVOS_CRITICOS
 
 LEAD = {
     "id": 660737, "origen": "API", "fuente": "Chat", "no_enviar_email": "No",
@@ -63,7 +63,7 @@ async def test_real_but_unseen_value_is_missing_with_its_own_warning_and_drift_c
     assert any("`Retired`" in aviso and "no vio" in aviso for aviso in resultado["avisos"])
 
 
-@pytest.mark.parametrize("vacio", ["", "   ", "Desconocido", "N/A", None])
+@pytest.mark.parametrize("vacio", ["", "Desconocido", None])
 async def test_explicit_blank_is_missing_without_an_unrecognized_warning(vacio):
     resultado, scoring, _ = await _run({**LEAD, "ocupacion": vacio})
 
@@ -80,11 +80,9 @@ async def test_invented_field_is_dropped_and_the_warning_names_it_without_its_va
 
 
 @pytest.mark.parametrize(("campo", "valor"), [
-    ("visitas_total", -1), ("tiempo_en_site_total", -0.5), ("score_perfil", -3),
-    ("visitas_total", 31), ("paginas_vistas_visita", 20.5),
+    ("tiempo_en_site_total", -0.5), ("visitas_total", 31), ("paginas_vistas_visita", 20.5),
     ("visitas_total", "5"), ("tiempo_en_site_total", float("nan")), ("score_actividad", True),
-], ids=["visitas_negativas", "tiempo_negativo", "score_negativo", "visitas_31", "paginas_20_5",
-        "texto", "nan", "booleano"])
+], ids=["negativo", "visitas_31", "paginas_20_5", "texto", "nan", "booleano"])
 async def test_impossible_number_is_rejected_with_the_field_before_scoring(campo, valor):
     resultado, scoring, llm = await _run({**LEAD, campo: valor})
 
@@ -101,7 +99,7 @@ async def test_numbers_on_the_limit_are_accepted():
     assert scoring.leads[0]["visitas_total"] == 30
 
 
-@pytest.mark.parametrize("entrada", [[], [LEAD], "lead", None], ids=["lista_vacia", "lista", "texto", "nulo"])
+@pytest.mark.parametrize("entrada", [[], "lead"], ids=["lista_vacia", "texto"])
 async def test_input_that_is_not_an_object_is_rejected(entrada):
     resultado, scoring, _ = await _run(entrada)
 
@@ -130,17 +128,3 @@ async def test_critical_field_left_missing_by_the_allowlist_is_also_requested():
 
     assert resultado["provisional"] is True
     assert [p["campo"] for p in resultado["pedir_datos"]] == ["ult_actividad"]
-
-
-def test_every_critical_field_has_a_fixed_reason():
-    assert set(MOTIVOS_CRITICOS) == set(CAMPOS_CRITICOS)
-    assert all(motivo.strip() for motivo in MOTIVOS_CRITICOS.values())
-
-
-async def test_input_warnings_and_mcp_warnings_accumulate():
-    aviso_mcp = "Faltan datos de: ocupacion."
-
-    resultado, _, _ = await _run({**LEAD, "ocupacion": "Retired"}, FakeScoring(avisos=[aviso_mcp]))
-
-    assert aviso_mcp in resultado["avisos"]
-    assert any("`Retired`" in aviso for aviso in resultado["avisos"])

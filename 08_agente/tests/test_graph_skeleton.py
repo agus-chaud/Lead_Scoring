@@ -4,24 +4,11 @@ from __future__ import annotations
 import pytest
 
 from tests.fakes import FakeLLM, FakeScoring
-from triage.graph import build_graph, triage_lead
+from triage.graph import triage_lead
 
 # Every critical field present, so the note is the LLM text alone (no data to request).
 LEAD = {"id": 660737, "origen": "API", "no_enviar_email": "No", "descarga_lm": "No",
         "tiempo_en_site_total": 120, "ult_actividad": "Email Opened"}
-
-
-async def _visited_nodes(graph, lead) -> list[str]:
-    return [node async for update in graph.astream({"lead_entrada": lead}, stream_mode="updates")
-            for node in update]
-
-
-async def test_happy_path_visits_every_step_in_order():
-    graph = build_graph(scoring=FakeScoring(score=0.85), llm=FakeLLM(["Contactar hoy."]))
-
-    assert await _visited_nodes(graph, LEAD) == [
-        "validar_entrada", "puntuar", "explicar", "decidir", "redactar_nota", "guardrail_salida",
-    ]
 
 
 async def test_happy_path_returns_level_and_llm_note():
@@ -82,22 +69,3 @@ async def test_failed_note_is_retried_once_with_the_failures_as_feedback():
     assert resultado["fuente_nota"] == "llm"
     assert resultado["nota"] == "Contactar hoy."
     assert "nota vacía" in llm.prompts[1]
-
-
-async def test_two_failed_notes_fall_back_to_deterministic_template():
-    llm = FakeLLM(["", ""])
-
-    resultado = await triage_lead(LEAD, scoring=FakeScoring(score=0.85), llm=llm)
-
-    assert len(llm.prompts) == 2
-    assert resultado["fuente_nota"] == "plantilla"
-    assert "contactar_ya" in resultado["nota"]
-    assert "85,0%" in resultado["nota"]
-
-
-async def test_mcp_warnings_are_kept_in_the_result():
-    aviso = "Faltan datos de: ocupacion."
-
-    resultado = await triage_lead(LEAD, scoring=FakeScoring(avisos=[aviso]), llm=FakeLLM())
-
-    assert aviso in resultado["avisos"]
