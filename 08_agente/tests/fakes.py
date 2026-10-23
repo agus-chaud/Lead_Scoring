@@ -20,9 +20,12 @@ class FakeScoring:
         self._avisos = avisos or []
         self._error = error
         self.calls: list[str] = []
+        # Exactly what the MCP would have received, to check the input guardrail.
+        self.leads: list[dict[str, Any]] = []
 
     async def score(self, lead: dict[str, Any]) -> dict[str, Any]:
         self.calls.append("score")
+        self.leads.append(dict(lead))
         if self._error:
             raise ScoringError(self._error)
         return {"id": lead["id"], "score": self._score,

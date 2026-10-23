@@ -9,9 +9,13 @@ Nivel = Literal["contactar_ya", "seguimiento", "descartar"]
 
 class TriageState(TypedDict, total=False):
     # Input exactly as received; never forwarded to the MCP or the LLM.
-    lead_entrada: dict[str, Any]
+    lead_entrada: Any
     # Validated lead: the only version the MCP sees.
     lead: dict[str, Any]
+    # Real values the model never saw, sent as missing: counted to watch for drift.
+    valores_no_vistos: list[dict[str, str]]
+    # Missing critical fields, each with its fixed reason (AGT-005).
+    pedir_datos: list[dict[str, str]]
     estado: Literal["ok", "rechazado", "error"]
     motivo: str
     # Reducer: every node's warnings are appended instead of overwritten.

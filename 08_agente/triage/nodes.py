@@ -5,6 +5,7 @@ import json
 from typing import Any
 
 from triage.config import TriageConfig
+from triage.guardrails_entrada import validar_lead
 from triage.ports import LLMClient, ScoringError, ScoringPort
 from triage.state import Nivel, TriageState
 
@@ -20,12 +21,17 @@ def _porcentaje(valor: float) -> str:
 
 
 def validar_entrada(state: TriageState) -> dict[str, Any]:
-    # Minimal check for the skeleton; the full input guardrail is sub-deliverable 2.
-    lead = dict(state["lead_entrada"])
-    lead_id = lead.get("id")
-    if not isinstance(lead_id, int) or isinstance(lead_id, bool):
-        return {"estado": "rechazado", "motivo": "El lead no tiene un `id` entero."}
-    return {"lead": lead, "provisional": False}
+    resultado = validar_lead(state["lead_entrada"])
+    if resultado.rechazos:
+        return {"estado": "rechazado", "motivo": " ".join(resultado.rechazos)}
+    return {
+        "lead": resultado.lead,
+        "avisos": resultado.avisos,
+        "valores_no_vistos": resultado.valores_no_vistos,
+        "pedir_datos": resultado.pedir_datos,
+        # Missing critical data: still scored, with the flag (AGT-005, AGT-006).
+        "provisional": bool(resultado.pedir_datos),
+    }
 
 
 def rechazar(state: TriageState) -> dict[str, Any]:

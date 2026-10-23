@@ -25,6 +25,9 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 | AGT-011 | transversal | Tests en dos capas: dobles de prueba para la lógica y sistema real para la conexión |
 | AGT-012 | despliegue | Reducers del state: `avisos` acumula con `operator.add`, el resto reemplaza |
 | AGT-013 | despliegue | Una conexión MCP por stdio reutilizada por corrida y grafo asíncrono |
+| AGT-014 | calidad-datos | Allowlist concreta: entrenamiento, variantes obvias y valores reales no vistos como faltante |
+| AGT-015 | calidad-datos | El aviso de un campo inventado repite su nombre: riesgo aceptado en un proyecto personal |
+| AGT-016 | calidad-datos | Numéricos estrictos y `pedir_datos` con motivo fijo de la ficha del modelo |
 
 ---
 
@@ -34,6 +37,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 |---|---|
 | Aprobar con negocio los umbrales de AGT-004 (hoy provisionales; DEC-013) | despliegue |
 | Probar los adaptadores de OpenAI y Gemini contra sus APIs reales (no hay keys) | despliegue |
+| Decidir con negocio si algún valor real no visto equivale a una categoría de entrenamiento (por ejemplo, `Homemaker` y `Housewife`; AGT-014) | calidad-datos |
 
 ---
 
@@ -64,3 +68,9 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 **AGT-012 — Reducers del state.** Un reducer es la regla que aplica LangGraph cuando un nodo escribe una clave que ya tiene valor: por defecto reemplaza (la nota del reintento pisa a la vacía), y en `avisos` se declaró `operator.add` para acumular (`lista_vieja + lista_nueva`). **Por qué:** cada nodo descubre avisos distintos (`validar_entrada`: valor no reconocido; `explicar`: datos faltantes según el MCP) y, con la regla por defecto, el segundo borraría al primero sin dar error. Es la instrucción impresa en una sección de la carpeta: "escribí debajo" o "tachá y escribí encima". **Regla:** al agregar una clave al state, decidir si la escriben varios nodos; si todos los valores importan, reducer; nunca acumular a mano dentro de los nodos.
 
 **AGT-013 — Conexión MCP reutilizada y grafo asíncrono.** `McpScoring` lanza el servidor MCP por stdio y mantiene una sola sesión abierta por corrida; por eso puertos, nodos y `triage_lead` son `async`, y los errores del MCP terminan el grafo con su motivo sin llamar al LLM. **Por qué:** levantar el servidor tardó 5,6 s; abrir una conexión por llamada llevaría cada lead a más de 11 s. **Regla:** una conexión por corrida, nunca una por lead; todo nodo con E/S es `async`; el servidor MCP no recibe las keys del agente.
+
+**AGT-014 — Contenido de la allowlist.** Capa 1 = valores de entrenamiento (incluido `Select`); capa 2 = mayúsculas, espacios, `_`/`-` y sinónimos de Yes/No; capa 3 = valores reales no vistos (`Retired`, `LinkedIn`…) como faltante, con aviso y conteo en `valores_no_vistos`; el resto es faltante sin repetir el texto, y el MCP solo recibe el lead validado. **Por qué:** un valor desconocido cambia el score distinto en cada campo (`ocupacion` inyectada 0,338 frente a 0,154 del faltante; `ult_actividad` 0,178 frente a 0,640; en `fuente` no cambia porque el pipeline agrupa en `Otros`), y un sinónimo de negocio como `Homemaker` → `Housewife` llevaría el score de 0,154 a 0,721. **Regla:** al MCP solo entra lo que el modelo vio o una variante obvia; las equivalencias de negocio las decide negocio.
+
+**AGT-015 — Nombre de campo inventado sin filtrar.** El aviso nombra el campo descartado tal cual llegó, nunca su valor. **Por qué:** el usuario aceptó el riesgo de que un nombre inyectado llegue al LLM por `avisos`: «esto es un proyecto personal nomas, no va a estar productivo». **Regla:** si el agente pasa a producción, filtrar ese nombre es lo primero.
+
+**AGT-016 — Numéricos estrictos y pedido de datos críticos.** Se rechazan texto, booleanos, NaN, negativos, `visitas_total` > 30, `paginas_vistas_visita` > 20 y la entrada que no es un objeto; si falta un crítico, `provisional: true` y `pedir_datos` con un motivo fijo tomado de la ficha del modelo. **Por qué:** la API rechaza lo mismo (422), pero el agente lo frena antes y con motivo legible, y además cubre negativos y lista vacía; el motivo es un hecho, no texto para el LLM. **Regla:** nunca convertir texto a número; los motivos de `pedir_datos` salen de `MOTIVOS_CRITICOS`.
