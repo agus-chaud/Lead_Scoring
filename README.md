@@ -2,7 +2,7 @@
 
 Lead Scoring es un sistema para **ordenar leads comerciales según su probabilidad de compra**. Ayuda al equipo comercial a decidir a quién contactar primero.
 
-> Las decisiones técnicas están documentadas en [`decisions.md`](decisions.md) y [`decisions_detalle.md`](decisions_detalle.md).
+> Las decisiones técnicas están documentadas en [`decisions.md`](decisions.md) y [`decisions_detalle.md`](decisions_detalle.md). Las del agente de triage, en [`08_agente/decisions.md`](08_agente/decisions.md).
 
 ## ¿Qué problema resuelve?
 
@@ -161,12 +161,27 @@ python -m api.generar_referencia
 
 Tests: `cd 07_despliegue/mcp_server && python -m pytest` (MCP) y `cd 07_despliegue/api && python -m pytest` (API, con el entorno de `api/requirements.txt`; la API necesita además `httpx` para los tests).
 
+## Agente de triage (en construcción)
+
+`08_agente/` agrega un agente en LangGraph que convierte el score en una acción comercial (DEC-020). Es un workflow, no un agente autónomo: el código decide cada paso y el LLM solo redacta la nota para el vendedor.
+
+```text
+validar → puntuar (MCP) → explicar (MCP) → decidir (código) → redactar nota (LLM) → revisar la nota
+```
+
+- **Niveles provisionales** (pendientes de aprobación de negocio, DEC-013): `contactar_ya` si el score es ≥ 0,70, `seguimiento` entre 0,30 y 0,70, `descartar` por debajo de 0,30.
+- **Acceso al modelo:** solo a través del servidor MCP; el agente no importa el modelo ni recalcula el score.
+- **Estado:** grafo y conexión con el MCP real terminados. Pendientes: guardrails de entrada y de salida, redacción con LLM, golden set, evals y CLI.
+
+Tests, desde `08_agente/` con el entorno de la raíz: `python -m pytest` (20 tests: levanta la API y el MCP reales) o `python -m pytest -m "not integration"` (12 tests rápidos).
+
 ## Qué falta para medir impacto real
 
 - Medir conversión, contacto efectivo y tiempo comercial por segmentos de score después de ponerlo operativo.
 - Monitorear drift en variables de entrada, categorías nuevas y distribución de scores.
 - Revisar la calibración y el umbral `0,5` con evidencia de negocio antes de definir reglas comerciales de priorización.
 - Resolver los pendientes técnicos listados en `decisions.md` (DEC-015, defectos de `/predict` con lista vacía y valores negativos, migración a `mcp` 2.x).
+- Aprobar con negocio los umbrales provisionales del agente de triage (`08_agente/decisions.md`, AGT-004).
 
 ## Organización del proyecto
 
@@ -182,5 +197,6 @@ Tests: `cd 07_despliegue/mcp_server && python -m pytest` (MCP) y `cd 07_desplieg
 - `07_despliegue/tests/`: tests del reentrenamiento, la evaluación y el batch.
 - `07_despliegue/03_evaluar_validacion.py`: evaluación única sobre `validation.pkl`.
 - `07_despliegue/mcp_server/`: servidor MCP que expone la API a clientes como Claude.
+- `08_agente/`: agente de triage en LangGraph (paquete `triage/`, tests y decisiones `AGT-NNN`).
 - `requirements.txt`: dependencias fijadas para reproducibilidad.
 - `decisions.md` y `decisions_detalle.md`: registro de decisiones técnicas.
