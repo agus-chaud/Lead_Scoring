@@ -26,7 +26,7 @@ Los IDs `AGT-NNN` son del agente de triage (`08_agente/`). Un `DEC-NNN` siempre 
 
 **Área:** setup | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
 
-**Decisión:** El agente vive en `08_agente/`, con el paquete Python `triage/` (grafo, nodos, guardrails, cliente MCP), `evals/`, `tests/` y su propio `pytest.ini`. Se invoca con la función `triage_lead(lead)` (la que usan tests y evals) y con la CLI `python -m triage --input lead.json`, que es una capa fina sobre la misma función.
+**Decisión:** El agente vive en `08_agente/`, con el paquete Python `triage/` (grafo, nodos, guardrails, cliente MCP), `evals/`, `tests/` y su propio `pytest.ini`. Se invoca con la función asíncrona `await triage_lead(lead, scoring=..., llm=...)` (la que usan tests y evals; es asíncrona desde AGT-013) y con la CLI `python -m triage --input lead.json`, una capa fina que abre la conexión MCP y llama a la misma función.
 
 **Alternativa descartada:** Solo CLI, o solo función.
 
@@ -121,7 +121,7 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 
 **Alternativa descartada:** (1) Pasar los valores tal cual y pedirle al LLM que ignore instrucciones. (2) Agregar a la allowlist del modelo los valores reales no vistos. (3) Mapear valores no vistos a una categoría parecida (`Retired` → `Unemployed`).
 
-**Por qué la descartamos:** (1) El modelo codifica un valor desconocido igual que la categoría de referencia, sin error. Para el mismo lead, cambiando solo `ocupacion`: un texto inyectado da 0,214 (igual que `Unemployed`, `Businessman` u `Other`), mientras que el faltante da 0,088. El score se rompe antes de que intervenga el LLM, y además `explain_score` devuelve el texto crudo en `valor`, que llega al contexto del LLM. (2) Un valor real no visto se codifica igual que uno inyectado; la allowlist responde "¿lo entiende el modelo?", no "¿existe?". (3) Sería una regla de modelado sin evidencia.
+**Por qué la descartamos:** (1) El modelo codifica un valor desconocido igual que la categoría de referencia, sin error. Para el mismo lead, cambiando solo `ocupacion`: un texto inyectado da 0,214 (igual que `Unemployed`, `Businessman` u `Other`), mientras que el faltante da 0,088. El score se rompe antes de que intervenga el LLM, y además `explain_score` devuelve el texto crudo en `valor`, que llega al contexto del LLM. (2) Un valor real no visto se codifica igual que uno inyectado; la allowlist responde "¿lo entiende el modelo?", no "¿existe?". (3) Sería una regla de modelado sin evidencia. Además, la prueba contra el MCP real (AGT-013) mostró que el MCP ignora en silencio los campos que no existen (`"prioridad": "urgente"` pasó sin error): sin el guardrail, nadie se enteraría de que llegaron.
 
 **Conclusión:** Validar contra lo que entiende el modelo y tratar el resto como faltante; nunca reenviar texto libre no validado al MCP ni al LLM. Si un valor de la capa 3 aparece seguido, es señal para reentrenar, no para mapearlo a mano.
 
@@ -133,7 +133,7 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 
 **Área:** despliegue | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
 
-**Decisión:** El grafo depende de una interfaz `LLMClient` (`complete(system, prompt, model) -> str`). Hay un adaptador por proveedor con su SDK oficial: Anthropic se prueba en vivo con la key de entorno; OpenAI y Gemini se prueban con SDKs falsos y el README los marca como "implementado, no probado contra la API real". Los tests del grafo usan un `LLMClient` falso. El modelo de scoring también entra por un puerto (`ScoringPort`), cuyo adaptador real es el cliente MCP.
+**Decisión:** El grafo depende de una interfaz `LLMClient` (`async complete(system, prompt, model) -> str`; asíncrona desde AGT-013). Hay un adaptador por proveedor con su SDK oficial: Anthropic se prueba en vivo con la key de entorno; OpenAI y Gemini se prueban con SDKs falsos y el README los marca como "implementado, no probado contra la API real". Los tests del grafo usan un `LLMClient` falso. El modelo de scoring también entra por un puerto (`ScoringPort`), cuyo adaptador real es `McpScoring`, el cliente MCP por stdio (AGT-013).
 
 **Alternativa descartada:** (1) Usar los wrappers de modelos de LangChain. (2) Implementar solo Anthropic. (3) Declarar los tres proveedores como probados.
 
@@ -141,7 +141,7 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 
 **Conclusión:** El grafo nunca importa un SDK de proveedor ni el cliente MCP: recibe sus dependencias. Un proveedor pasa a "probado" solo después de correr las evals contra su API real.
 
-**Código afectado:** `08_agente/triage/ports.py`, `08_agente/triage/graph.py`, `08_agente/tests/fakes.py`.
+**Código afectado:** `08_agente/triage/ports.py`, `08_agente/triage/mcp_scoring.py`, `08_agente/triage/graph.py`, `08_agente/tests/fakes.py`.
 
 ---
 
@@ -184,7 +184,7 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 **Conclusión:** Si los pasos se conocen de antemano, usar un workflow con rutas en código; el LLM solo hace tareas acotadas dentro de un nodo. Nunca dejar que texto que viene del lead o del LLM decida una arista. Antes de sumar un nodo, preguntarse si Python plano alcanzaría y justificar qué aporta LangGraph.
 
 **Lección aprendida:** Los cuatro conceptos que hacen funcionar el grafo:
-- **Compilar** es pasar del plano a la obra: `StateGraph(...)`, `add_node` y `add_edge` dibujan el plano; `compile()` valida que tenga sentido (ninguna flecha a un nodo inexistente, un inicio definido) y devuelve algo ejecutable con `invoke` o `stream`.
+- **Compilar** es pasar del plano a la obra: `StateGraph(...)`, `add_node` y `add_edge` dibujan el plano; `compile()` valida que tenga sentido (ninguna flecha a un nodo inexistente, un inicio definido) y devuelve algo ejecutable con `ainvoke` o `astream` (versiones asíncronas de `invoke` y `stream`, porque los nodos esperan al MCP y al LLM; AGT-013).
 - **Cómo se combina el state.** Es como una carpeta que pasa de escritorio en escritorio en una oficina: cada empleado completa su sección y la pasa. Nadie vuelve a escribir la carpeta entera. Cada nodo devuelve solo las claves que cambió (`puntuar` devuelve `{"score": ...}`) y LangGraph las copia sobre el state compartido.
 - **Reducer:** la regla para cuando un nodo escribe una clave que ya tiene valor. Por defecto reemplaza (la segunda `nota` pisa a la primera, que no servía). En `avisos` se declaró `Annotated[list[str], operator.add]` para acumular, porque cada nodo descubre problemas distintos (`validar_entrada`: valor no reconocido; `explicar`: datos faltantes según el MCP). Sin reducer, el segundo aviso borraría el primero sin dar error.
 - **Router:** función de código que lee el state y devuelve una etiqueta (`"fin"`, `"reintentar"`, `"plantilla"`); el `path_map` de `add_conditional_edges` traduce la etiqueta al nodo siguiente. LangGraph reserva el parámetro `config` de los nodos para su propio `RunnableConfig`, por eso los ajustes del agente se inyectan como `ajustes`.
@@ -197,15 +197,17 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 
 **Área:** transversal | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
 
-**Decisión:** El grafo se prueba en dos capas. **Con dobles de prueba** (`FakeScoring`, `FakeLLM`): sin API, sin MCP, sin tokens; prueban las flechas, los umbrales, el reintento, la plantilla y que el LLM no se llame cuando no corresponde. **Con el sistema real** (a partir del subentregable 3): tests de integración que levantan la API y el MCP y corren un lead de punta a punta, marcados aparte por ser lentos, más un **test de contrato** que compara las claves que devuelve el doble con las que devuelve `explain_score` real.
+**Decisión:** El grafo se prueba en dos capas. **Con dobles de prueba** (`FakeScoring`, `FakeLLM`): sin API, sin MCP, sin tokens; prueban las flechas, los umbrales, el reintento, la plantilla y que el LLM no se llame cuando no corresponde. **Con el sistema real** (implementado en el subentregable 3, marca `integration`): un fixture levanta la API con `uvicorn` en un puerto libre y el agente se conecta al MCP real; el LLM sigue siendo un doble porque es externo, cuesta dinero y no es determinista (su calidad se mide en las evals). Prueban que el agente devuelve el mismo score que calcula la API, que el nivel sale de los umbrales aplicados al score real, que llegan los avisos de faltantes y de leakage, y que un dato rechazado o la API caída terminan con un motivo claro y sin llamar al LLM. Un **test de contrato** compara claves y tipos del doble con las respuestas reales de `score_lead` y `explain_score`. Para desarrollar rápido: `pytest -m "not integration"` (12 tests, ~1 s); la suite completa (20 tests) tarda ~38 s.
 
 **Alternativa descartada:** (1) Solo dobles de prueba. (2) Solo tests contra el sistema real.
 
 **Por qué la descartamos:** (1) Un doble puede mentir: si devuelve `{"score": 0.85}` y el MCP real pasara a devolver `{"probabilidad": 0.85}`, los tests seguirían en verde con el agente real roto. Es como probar el tablero eléctrico con una batería: el cableado está bien, pero no sabés si la red entrega 220 V. (2) Con el sistema real es difícil o imposible provocar casos raros, como dos herramientas que devuelven scores distintos o una nota vacía, y cada corrida es lenta y depende de la API.
 
-**Conclusión:** Probar la lógica del grafo con dobles y la conexión con el sistema real; mantener un test de contrato por cada doble para que, si cambia el sistema real, el doble desactualizado se ponga en rojo. Nunca dar por probada una integración con tests que solo usan dobles.
+**Conclusión:** Probar la lógica del grafo con dobles y la conexión con el sistema real; mantener un test de contrato por cada doble para que, si cambia el sistema real, el doble desactualizado se ponga en rojo. Nunca dar por probada una integración con tests que solo usan dobles. No mockear lo que es propio (API, MCP) salvo para provocar casos imposibles en el sistema real.
 
-**Código afectado:** `08_agente/tests/fakes.py`, `08_agente/tests/test_graph_skeleton.py`; tests de integración y contrato en el subentregable 3.
+**Lección aprendida:** Un test que nunca falla no prueba nada. Para comprobarlo se borró a propósito una clave del doble y el test de contrato se puso en rojo. Los tests de integración comparan contra lo que calcula la API en el momento, no contra un número fijo: siguen siendo válidos si se reentrena el modelo.
+
+**Código afectado:** `08_agente/tests/fakes.py`, `08_agente/tests/test_graph_skeleton.py`, `08_agente/tests/conftest.py`, `08_agente/tests/test_mcp_integration.py`, `08_agente/pytest.ini`.
 
 ---
 
