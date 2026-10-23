@@ -26,7 +26,7 @@ Rama: feat/agente-triage | Entrega: ask-on-risk, un subentregable por vez con ap
 - [x] T4 (S3,S7) Decidir: umbrales a config, bordes, provisional | inline | RED: ImportError cargar_ajustes; GREEN: 60 tests | commit: feat(agente) umbrales en archivo
 - [x] T5 (S5,S6) Adaptadores LLM y redactar_nota | inline | RED: 5 tests de la nota (sin `score_porcentaje` ni `pedir_datos`; una falla del LLM tiraba abajo el grafo); GREEN: 76 tests + 1 salteado | prueba en vivo de Anthropic: 1 passed (19 s) | commit: feat(agente) adaptadores LLM
 - [x] T6 (S2,S8,S9) Guardrails de salida, reintento, plantilla | inline | RED: 7 tests (la nota pasaba sin revisión; la plantilla no listaba `pedir_datos`); GREEN: 87 tests (sin el de LLM en vivo) | commit: feat(agente) guardrails de salida
-- [ ] T7 (S10) Script del golden set | inline | — | —
+- [x] T7 (S10) Script del golden set | inline | RED: ModuleNotFoundError evals.golden_set; GREEN: 5 tests, 81 en total | commit: feat(agente) golden set
 - [ ] T8 (S11) Runner de evals + reporte | inline | — | —
 - [ ] T9 (S12,S13) CLI, README, DEC-020 final, cierre | inline | — | —
 
@@ -64,4 +64,6 @@ Rama: feat/agente-triage | Entrega: ask-on-risk, un subentregable por vez con ap
 - L19 (2026-10-23, usuario): "que sea mas flexible esto --> El revisor es estricto: si el LLM escribe «1,8» cuando el dato es «1,83 perdonemos las diferencias en el segundo decimal delas cifras" → `_numeros` acepta también la forma truncada y la redondeada a un decimal. RED: 2 casos (`1,8` y `1,9` rechazados); GREEN: 92 tests. Risk: none.
 - L19b (mismo mensaje): "usá /smart-testing para revisarlos test hechos y proponer mejoras. ya tengo 87 , son un monton. no quiero mas cantidad, sino mejores." → propuesta de revisión en el chat, pendiente de aprobación.
 - L20 (2026-10-23, usuario): "aplicalo" → suite podada de 92 a 76 tests (58 → 49 funciones), tres tests reforzados para mirar la nota final (AGT-022). Se propusieron 77; quedaron 76 porque el test de acumulación de avisos se fusionó con el de la nota final. Risk: none (solo tests).
-- NEXT: T7 (script del golden set), con aprobación del usuario.
+- L21 (2026-10-23, usuario): "seguimos con t7".
+- T7 (2026-10-23): `evals/golden_set.py` (semilla 20261023) genera `evals/golden_set.json` con 53 casos en 10 categorías; lo esperado se calcula con `api.scoring` sobre el lead que debería recibir el MCP (AGT-023). Chequeo cruzado contra el guardrail de entrada: 0 discrepancias. Tests: determinismo, cobertura de S10 (40–60 casos, categorías, esperados completos), cortes a ambos lados, adversariales con su texto prohibido, JSON versionado igual al script. Risk: none (herramienta de evaluación nueva; no cambia el agente).
+- NEXT: T8 (runner de evals y reporte), con aprobación del usuario.

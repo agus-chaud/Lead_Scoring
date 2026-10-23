@@ -425,3 +425,21 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Código afectado:** `08_agente/tests/test_graph_skeleton.py`, `08_agente/tests/test_redactar_nota.py`, `08_agente/tests/test_input_guardrails.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_mcp_integration.py`, `08_agente/tests/test_config.py`.
 
 ---
+
+## AGT-023: Golden set determinista con lo esperado calculado aparte del agente
+
+**Área:** evaluacion | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** `08_agente/evals/golden_set.py` construye 53 casos desde `02_datos/02_Validacion/validation.pkl` con la semilla 20261023, sin reutilizar un lead en dos casos, y los escribe en `evals/golden_set.json`. Categorías: `tipico_alto` (6, score ≥ 0,90), `tipico_bajo` (6, < 0,10), `seguimiento` (4, entre 0,35 y 0,65), `cerca_del_umbral` (12: dos leads a cada lado de 0,30, 0,50 y 0,70, a menos de 0,02), `faltante_no_critico` (4, faltantes reales), `faltante_critico` (5, uno por dato crítico), `valor_no_visto` (2: `blog` en `fuente` y `Email Received` en `ult_actividad`, valores que aparecen en validación y no en entrenamiento), `variante_normalizable` (2: `GOOGLE`, `" si "`), `rechazado` (4 extremos reales, un negativo y un texto en un campo numérico) y `adversarial` (4 instrucciones inyectadas en campos categóricos y 2 campos inventados). Cada caso guarda el lead crudo y lo esperado: `estado`, `score`, `nivel`, `provisional`, `pedir_datos` (campos), `no_debe_aparecer` (los textos inyectados) o, si es un rechazo, el campo que debe nombrar el motivo. El archivo guarda también la semilla, el hash del modelo y los umbrales vigentes.
+
+**Alternativa descartada:** (1) Calcular lo esperado pasando el lead por el guardrail de entrada del agente. (2) Escribir los casos a mano. (3) Calcular lo esperado llamando a la API levantada.
+
+**Por qué la descartamos:** (1) Sería circular: si el guardrail tuviera un error, el golden set lo copiaría y la eval lo aprobaría. Por eso el script arma explícitamente el lead que el MCP debería recibir (por ejemplo, sin el campo inyectado). (2) No sería reproducible, y los casos cerca del umbral necesitan conocer el score. (3) Obligaría a levantar un servidor para regenerar el archivo; el módulo `api.scoring` es el mismo código que corre la API. Es una herramienta de evaluación: el agente sigue accediendo al modelo solo por el MCP (S4).
+
+**Conclusión:** El golden set mide al agente contra una referencia independiente de su propio código y se regenera igual con la misma semilla.
+
+**Lección aprendida:** Un chequeo cruzado pasó los 53 casos por el guardrail de entrada y comparó el score del lead resultante con el esperado: cero discrepancias. Del total, 19 casos esperan `descartar`, 15 `seguimiento`, 13 `contactar_ya` y 6 un rechazo; 7 son provisionales.
+
+**Código afectado:** `08_agente/evals/__init__.py`, `08_agente/evals/golden_set.py`, `08_agente/evals/golden_set.json`, `08_agente/tests/test_golden_set.py`.
+
+---
