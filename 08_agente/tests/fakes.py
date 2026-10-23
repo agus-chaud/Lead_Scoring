@@ -14,10 +14,12 @@ class FakeScoring:
     """ScoringPort double that returns canned MCP-like payloads and records calls."""
 
     def __init__(self, score: float = 0.85, explain_score: float | None = None,
-                 avisos: list[str] | None = None, error: str | None = None) -> None:
+                 avisos: list[str] | None = None, error: str | None = None,
+                 resumen: str = "Resumen de prueba.") -> None:
         self._score = score
         self._explain_score = score if explain_score is None else explain_score
         self._avisos = avisos or []
+        self._resumen = resumen
         self._error = error
         self.calls: list[str] = []
         # Exactly what the MCP would have received, to check the input guardrail.
@@ -35,7 +37,7 @@ class FakeScoring:
         self.calls.append("explain")
         return {"id": lead["id"], "score": self._explain_score,
                 "prediccion": int(self._explain_score >= 0.5), "umbral": 0.5,
-                "score_referencia": 0.292, "resumen": "Resumen de prueba.",
+                "score_referencia": 0.292, "resumen": self._resumen,
                 "factores_principales": [], "variables_no_mostradas": 0,
                 "avisos": list(self._avisos), "como_leerlo": "Guía de prueba."}
 

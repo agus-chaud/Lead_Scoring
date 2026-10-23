@@ -6,7 +6,9 @@ import pytest
 from tests.fakes import FakeLLM, FakeScoring
 from triage.graph import build_graph, triage_lead
 
-LEAD = {"id": 660737, "origen": "API", "tiempo_en_site_total": 120}
+# Every critical field present, so the note is the LLM text alone (no data to request).
+LEAD = {"id": 660737, "origen": "API", "no_enviar_email": "No", "descarga_lm": "No",
+        "tiempo_en_site_total": 120, "ult_actividad": "Email Opened"}
 
 
 async def _visited_nodes(graph, lead) -> list[str]:

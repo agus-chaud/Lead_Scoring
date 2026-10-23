@@ -369,3 +369,39 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Código afectado:** `08_agente/triage/nodes.py`, `08_agente/tests/test_redactar_nota.py`.
 
 ---
+
+## AGT-020: Guardrail de salida contra números, variables y niveles ajenos
+
+**Área:** calidad-datos | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** `triage/guardrails_salida.py::check_note(nota, datos)` revisa la nota del LLM contra `datos`, el mismo JSON que recibió (nivel, `score_porcentaje`, `pedir_datos`, avisos y la respuesta de `explain_score`). Hay cuatro reglas: (1) la nota no puede estar vacía; (2) cada número de la nota (con coma o punto decimal) tiene que aparecer en ese JSON; (3) cada identificador `snake_case` de la nota tiene que aparecer en ese JSON; (4) la nota no puede nombrar un nivel distinto del decidido (`contactar ya`, `seguimiento`, `descartar`). Si falla alguna, el motivo concreto vuelve al LLM en el reintento (AGT-009). El system prompt pide copiar los números tal como aparecen y no usar listas numeradas.
+
+**Alternativa descartada:** (1) Comparar números con tolerancia (por ejemplo, aceptar `x1,8` cuando el dato es `x1,83`). (2) Un LLM juez dentro del flujo, en lugar de reglas. (3) Detectar variables por su nombre en prosa («ocupación»).
+
+**Por qué la descartamos:** (1) Redondear es calcular, y S2 lo prohíbe; como todo número ya llega escrito por el código o por el MCP, la igualdad exacta es posible. (2) Agrega costo y latencia a cada lead y también se puede equivocar o inyectar; el juez queda para las evals (S11). (3) La prosa admite sinónimos y traducciones; el identificador exacto es lo que se puede verificar sin ambigüedad.
+
+**Conclusión:** La nota pasa solo si todo lo que cita está en la respuesta del MCP o en los hechos del guardrail de entrada, y no contradice el nivel.
+
+**Lección aprendida:** Una regla estricta puede rechazar notas correctas (por ejemplo, si el LLM escribe «1,8» en lugar de «1,83»). Eso no rompe nada, porque termina en la plantilla, pero hay que medirlo: la tasa de notas que caen en plantilla es una métrica de las evals (T8). Un test de integración comprueba que una nota que solo repite el `resumen` real del MCP pasa el guardrail.
+
+**Código afectado:** `08_agente/triage/guardrails_salida.py`, `08_agente/triage/nodes.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_mcp_integration.py`, `08_agente/tests/fakes.py`.
+
+---
+
+## AGT-021: El código agrega los avisos y los datos a pedir
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** `armar_nota(cuerpo, pedir_datos, avisos)` construye la nota final, tanto para el texto del LLM como para la plantilla: si hay `pedir_datos`, abre con «Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:» y un renglón `campo: motivo` por cada dato; después va el cuerpo, y al final «Avisos:» con cada aviso. El system prompt le pide al LLM que no repita esas listas. El aviso de «score provisional» que agregaba el guardrail de entrada se quitó, porque el encabezado lo reemplaza.
+
+**Alternativa descartada:** (1) Pedirle al LLM que incluya los avisos y la lista (como en T5) y verificar que lo haya hecho. (2) Mantener también el aviso de provisional dentro de `avisos`.
+
+**Por qué la descartamos:** (1) Verificar que una paráfrasis contenga cada aviso es frágil, y un olvido del LLM sería justo el fallo silencioso que S8 prohíbe. (2) La nota diría lo mismo dos veces.
+
+**Conclusión:** Lo obligatorio lo escribe el código y el LLM solo redacta la explicación. La plantilla de respaldo también lista los datos a pedir.
+
+**Lección aprendida:** Dos tests de T1 usaban un lead sin datos críticos y esperaban la nota exacta del LLM; ahora esa nota abre con los datos a pedir. Se completaron los críticos del lead de prueba para que esos tests sigan midiendo lo mismo.
+
+**Código afectado:** `08_agente/triage/guardrails_salida.py`, `08_agente/triage/nodes.py`, `08_agente/triage/guardrails_entrada.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_input_guardrails.py`, `08_agente/tests/test_graph_skeleton.py`.
+
+---

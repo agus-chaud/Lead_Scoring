@@ -109,3 +109,12 @@ async def test_fake_scoring_returns_the_same_fields_as_the_real_mcp(mcp_scoring)
         doble = await getattr(fake, herramienta)(LEAD)
         assert set(doble) == set(real), herramienta
         assert {k: type(v) for k, v in doble.items()} == {k: type(v) for k, v in real.items()}, herramienta
+
+
+async def test_note_that_restates_the_real_mcp_summary_passes_the_output_guardrail(mcp_scoring):
+    explicacion = await mcp_scoring.explain(LEAD)
+
+    resultado = await triage_lead(LEAD, scoring=mcp_scoring, llm=FakeLLM([explicacion["resumen"]]))
+
+    assert resultado["fallas_guardrail"] == []
+    assert resultado["fuente_nota"] == "llm"

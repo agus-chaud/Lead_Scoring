@@ -193,14 +193,9 @@ def validar_lead(entrada: Any) -> ResultadoEntrada:
         if valor is not None:
             resultado.lead[campo] = valor
 
+    # The note opens with these (guardrails_salida.armar_nota), so they are not repeated as warnings.
     resultado.pedir_datos = [
         {"campo": campo, "motivo": MOTIVOS_CRITICOS[campo]}
         for campo in CAMPOS_CRITICOS if campo not in resultado.lead
     ]
-    if resultado.pedir_datos:
-        faltan = ", ".join(p["campo"] for p in resultado.pedir_datos)
-        resultado.avisos.append(
-            f"Score provisional: faltan datos críticos ({faltan}). Lo ideal es volver a puntuar "
-            "cuando se recuperen."
-        )
     return resultado
