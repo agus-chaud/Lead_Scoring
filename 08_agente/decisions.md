@@ -24,6 +24,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 | AGT-010 | despliegue | LangGraph como workflow: el código elige el camino, el LLM solo redacta |
 | AGT-011 | transversal | Tests en dos capas: dobles de prueba para la lógica y sistema real para la conexión |
 | AGT-012 | despliegue | Reducers del state: `avisos` acumula con `operator.add`, el resto reemplaza |
+| AGT-013 | despliegue | Una conexión MCP por stdio reutilizada por corrida y grafo asíncrono |
 
 ---
 
@@ -61,3 +62,5 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 **AGT-011 — Tests en dos capas.** La lógica del grafo se prueba con dobles (`FakeScoring`, `FakeLLM`) y la conexión con tests de integración contra la API y el MCP reales, más un test de contrato entre doble y sistema real. **Por qué:** los dobles prueban en milisegundos casos difíciles de provocar en el sistema real, pero pueden mentir sobre el formato del MCP y dejar los tests en verde con el agente roto. **Regla:** un test de contrato por cada doble; nunca dar por probada una integración solo con dobles.
 
 **AGT-012 — Reducers del state.** Un reducer es la regla que aplica LangGraph cuando un nodo escribe una clave que ya tiene valor: por defecto reemplaza (la nota del reintento pisa a la vacía), y en `avisos` se declaró `operator.add` para acumular (`lista_vieja + lista_nueva`). **Por qué:** cada nodo descubre avisos distintos (`validar_entrada`: valor no reconocido; `explicar`: datos faltantes según el MCP) y, con la regla por defecto, el segundo borraría al primero sin dar error. Es la instrucción impresa en una sección de la carpeta: "escribí debajo" o "tachá y escribí encima". **Regla:** al agregar una clave al state, decidir si la escriben varios nodos; si todos los valores importan, reducer; nunca acumular a mano dentro de los nodos.
+
+**AGT-013 — Conexión MCP reutilizada y grafo asíncrono.** `McpScoring` lanza el servidor MCP por stdio y mantiene una sola sesión abierta por corrida; por eso puertos, nodos y `triage_lead` son `async`, y los errores del MCP terminan el grafo con su motivo sin llamar al LLM. **Por qué:** levantar el servidor tardó 5,6 s; abrir una conexión por llamada llevaría cada lead a más de 11 s. **Regla:** una conexión por corrida, nunca una por lead; todo nodo con E/S es `async`; el servidor MCP no recibe las keys del agente.

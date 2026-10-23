@@ -5,7 +5,7 @@ import json
 from typing import Any
 
 from triage.config import TriageConfig
-from triage.ports import LLMClient, ScoringPort
+from triage.ports import LLMClient, ScoringError, ScoringPort
 from triage.state import Nivel, TriageState
 
 # Skeleton prompt; the real instructions arrive with the LLM sub-deliverable.
@@ -33,12 +33,18 @@ def rechazar(state: TriageState) -> dict[str, Any]:
     return {}
 
 
-def puntuar(state: TriageState, scoring: ScoringPort) -> dict[str, Any]:
-    return {"score": scoring.score(state["lead"])}
+async def puntuar(state: TriageState, scoring: ScoringPort) -> dict[str, Any]:
+    try:
+        return {"score": await scoring.score(state["lead"])}
+    except ScoringError as exc:
+        return {"estado": "error", "motivo": str(exc)}
 
 
-def explicar(state: TriageState, scoring: ScoringPort) -> dict[str, Any]:
-    explicacion = scoring.explain(state["lead"])
+async def explicar(state: TriageState, scoring: ScoringPort) -> dict[str, Any]:
+    try:
+        explicacion = await scoring.explain(state["lead"])
+    except ScoringError as exc:
+        return {"estado": "error", "motivo": str(exc)}
     return {"explicacion": explicacion, "avisos": list(explicacion.get("avisos", []))}
 
 
@@ -63,7 +69,7 @@ def decidir(state: TriageState, ajustes: TriageConfig) -> dict[str, Any]:
     return {"nivel": nivel}
 
 
-def redactar_nota(state: TriageState, llm: LLMClient, ajustes: TriageConfig) -> dict[str, Any]:
+async def redactar_nota(state: TriageState, llm: LLMClient, ajustes: TriageConfig) -> dict[str, Any]:
     datos = {
         "nivel": state["nivel"],
         "provisional": state.get("provisional", False),
@@ -75,7 +81,7 @@ def redactar_nota(state: TriageState, llm: LLMClient, ajustes: TriageConfig) -> 
     fallas = state.get("fallas_guardrail", [])
     if fallas:
         prompt += "\n\nTu nota anterior no pasó la revisión por: " + "; ".join(fallas) + ". Corregila."
-    nota = llm.complete(SYSTEM_NOTA, prompt, ajustes.modelo_nota)
+    nota = await llm.complete(SYSTEM_NOTA, prompt, ajustes.modelo_nota)
     return {"nota": nota, "intentos_nota": state.get("intentos_nota", 0) + 1}
 
 

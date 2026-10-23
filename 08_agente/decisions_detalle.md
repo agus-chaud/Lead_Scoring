@@ -241,3 +241,21 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Código afectado:** `08_agente/triage/state.py`.
 
 ---
+
+## AGT-013: Conexión MCP por stdio reutilizada y grafo asíncrono
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** El adaptador `McpScoring` lanza `07_despliegue/mcp_server/server.py` como subproceso por stdio y mantiene **una sola sesión abierta** mientras se usa (`async with McpScoring.connect(...)`). Por eso los puertos (`ScoringPort`, `LLMClient`), los nodos que los usan y `triage_lead` son asíncronos (`await triage_lead(...)`). Al servidor solo se le pasa un entorno mínimo más `SCORING_API_URL`. Cada llamada a una herramienta tiene un tope de 30 segundos. Si el MCP devuelve error (API caída, dato rechazado), el adaptador lanza `ScoringError` y el grafo termina con `estado = "error"` y el motivo, sin llamar al LLM.
+
+**Alternativa descartada:** (1) Mantener el grafo sincrónico y abrir una conexión MCP nueva en cada llamada. (2) Mantener el grafo sincrónico con un hilo aparte que corra el cliente asíncrono.
+
+**Por qué la descartamos:** (1) En la prueba exploratoria, levantar el servidor MCP tardó 5,6 s; con dos herramientas por lead, cada lead tardaría más de 11 s solo en conexiones, y el golden set de 40 a 60 leads, varios minutos. (2) Funciona, pero esconde un event loop en otro hilo: es más difícil de entender y de depurar que declarar `async` donde realmente hay espera de E/S. El cliente MCP y los SDK de los LLM ya son asíncronos.
+
+**Conclusión:** Abrir la conexión MCP una vez por corrida y reutilizarla; nunca una por lead. Todo nodo que espere E/S (MCP o LLM) es `async`. El servidor MCP nunca recibe variables de entorno del agente, como las API keys de los LLM.
+
+**Lección aprendida:** (1) Los dos scores del sistema real difieren en el último decimal (`0.15390653191158085` contra `0.1539065319115808`): el cross-check necesita tolerancia (1e-9), no igualdad exacta. (2) El MCP **ignora en silencio** los campos que no existen (`"prioridad": "urgente"` pasó sin error): el guardrail de entrada tiene que avisarlo (AGT-007). (3) En pytest, una conexión compartida por toda la sesión tiene que abrirse y cerrarse en la misma tarea asíncrona (lo exige `anyio`, que usa el cliente MCP); el fixture usa una tarea dueña que sostiene la conexión.
+
+**Código afectado:** `08_agente/triage/mcp_scoring.py`, `08_agente/triage/ports.py`, `08_agente/triage/nodes.py`, `08_agente/triage/graph.py`, `08_agente/tests/conftest.py`, `08_agente/tests/test_mcp_integration.py`.
+
+---

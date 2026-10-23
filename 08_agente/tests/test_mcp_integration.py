@@ -1,0 +1,84 @@
+"""The agent against the real MCP server and the real API (only the LLM is a double)."""
+from __future__ import annotations
+
+import httpx
+import pytest
+
+from tests.fakes import FakeLLM, FakeScoring
+from triage.config import TriageConfig
+from triage.graph import triage_lead
+from triage.mcp_scoring import McpScoring
+
+pytestmark = pytest.mark.integration
+
+# Example lead from the project README.
+LEAD = {
+    "id": 660737, "origen": "API", "fuente": "Chat", "no_enviar_email": "No",
+    "visitas_total": 0.0, "tiempo_en_site_total": 0, "paginas_vistas_visita": 0.0,
+    "ult_actividad": "Page Visited on Website", "ambito": "Select", "ocupacion": "Unemployed",
+    "score_actividad": 15.0, "score_perfil": 15.0, "descarga_lm": "No",
+}
+LEAD_SIN_OCUPACION = {k: v for k, v in LEAD.items() if k != "ocupacion"}
+
+
+def _nivel_esperado(score: float, ajustes: TriageConfig = TriageConfig()) -> str:
+    if score >= ajustes.umbral_contactar_ya:
+        return "contactar_ya"
+    return "seguimiento" if score >= ajustes.umbral_seguimiento else "descartar"
+
+
+async def test_agent_reports_the_same_score_the_api_computes(api_url, mcp_scoring):
+    resultado = await triage_lead(LEAD, scoring=mcp_scoring, llm=FakeLLM())
+
+    score_api = httpx.post(f"{api_url}/predict", json=[LEAD]).json()[0]["score"]
+    assert resultado["score"]["score"] == score_api
+
+
+@pytest.mark.parametrize("lead", [LEAD, LEAD_SIN_OCUPACION], ids=["completo", "sin_ocupacion"])
+async def test_real_scores_pass_the_cross_check_and_set_the_level(api_url, mcp_scoring, lead):
+    resultado = await triage_lead(lead, scoring=mcp_scoring, llm=FakeLLM())
+
+    score_api = httpx.post(f"{api_url}/predict", json=[lead]).json()[0]["score"]
+    assert resultado["estado"] == "ok"
+    assert resultado["nivel"] == _nivel_esperado(score_api)
+
+
+async def test_missing_field_warning_from_the_mcp_reaches_the_result(mcp_scoring):
+    resultado = await triage_lead(LEAD_SIN_OCUPACION, scoring=mcp_scoring, llm=FakeLLM())
+
+    assert any("Faltan datos" in aviso and "ocupacion" in aviso for aviso in resultado["avisos"])
+
+
+async def test_leakage_warning_from_the_mcp_reaches_the_result(mcp_scoring):
+    resultado = await triage_lead(LEAD, scoring=mcp_scoring, llm=FakeLLM())
+
+    assert any("leakage" in aviso and "ult_actividad" in aviso for aviso in resultado["avisos"])
+
+
+async def test_api_rejection_ends_with_the_field_in_the_reason(mcp_scoring):
+    llm = FakeLLM()
+
+    resultado = await triage_lead({**LEAD, "visitas_total": 31}, scoring=mcp_scoring, llm=llm)
+
+    assert resultado["estado"] == "error"
+    assert "visitas_total" in resultado["motivo"]
+    assert llm.prompts == []
+
+
+async def test_unreachable_api_ends_with_a_clear_reason():
+    # Nothing listens on port 9: the MCP server answers, the API behind it does not.
+    async with McpScoring.connect(api_url="http://127.0.0.1:9") as scoring:
+        resultado = await triage_lead(LEAD, scoring=scoring, llm=FakeLLM())
+
+    assert resultado["estado"] == "error"
+    assert "no está disponible" in resultado["motivo"]
+
+
+async def test_fake_scoring_returns_the_same_fields_as_the_real_mcp(mcp_scoring):
+    fake = FakeScoring()
+
+    for herramienta in ("score", "explain"):
+        real = await getattr(mcp_scoring, herramienta)(LEAD)
+        doble = await getattr(fake, herramienta)(LEAD)
+        assert set(doble) == set(real), herramienta
+        assert {k: type(v) for k, v in doble.items()} == {k: type(v) for k, v in real.items()}, herramienta

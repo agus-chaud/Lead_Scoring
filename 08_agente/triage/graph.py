@@ -17,7 +17,13 @@ def _ruta_validacion(state: TriageState) -> str:
     return "rechazar" if state.get("estado") == "rechazado" else "puntuar"
 
 
+def _ruta_puntuacion(state: TriageState) -> str:
+    return "fin" if state.get("estado") == "error" else "explicar"
+
+
 def _ruta_consistencia(state: TriageState, ajustes: TriageConfig) -> str:
+    if state.get("estado") == "error":
+        return "fin"
     diferencia = abs(state["score"]["score"] - state["explicacion"]["score"])
     return "error_consistencia" if diferencia > ajustes.tolerancia_score else "decidir"
 
@@ -54,11 +60,11 @@ def build_graph(scoring: ScoringPort, llm: LLMClient, ajustes: TriageConfig | No
         "validar_entrada", _ruta_validacion, {"rechazar": "rechazar", "puntuar": "puntuar"}
     )
     builder.add_edge("rechazar", END)
-    builder.add_edge("puntuar", "explicar")
+    builder.add_conditional_edges("puntuar", _ruta_puntuacion, {"fin": END, "explicar": "explicar"})
     builder.add_conditional_edges(
         "explicar",
         partial(_ruta_consistencia, ajustes=ajustes),
-        {"error_consistencia": "error_consistencia", "decidir": "decidir"},
+        {"fin": END, "error_consistencia": "error_consistencia", "decidir": "decidir"},
     )
     builder.add_edge("error_consistencia", END)
     builder.add_edge("decidir", "redactar_nota")
@@ -72,7 +78,7 @@ def build_graph(scoring: ScoringPort, llm: LLMClient, ajustes: TriageConfig | No
     return builder.compile()
 
 
-def triage_lead(lead: dict[str, Any], *, scoring: ScoringPort, llm: LLMClient,
-                ajustes: TriageConfig | None = None) -> dict[str, Any]:
+async def triage_lead(lead: dict[str, Any], *, scoring: ScoringPort, llm: LLMClient,
+                      ajustes: TriageConfig | None = None) -> dict[str, Any]:
     """Run the triage graph for one lead and return the final state."""
-    return build_graph(scoring, llm, ajustes).invoke({"lead_entrada": lead})
+    return await build_graph(scoring, llm, ajustes).ainvoke({"lead_entrada": lead})
