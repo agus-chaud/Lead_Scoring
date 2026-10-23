@@ -5,6 +5,7 @@ OpenAI and Gemini stay "implementado, no probado contra la API real" (no keys).
 """
 from __future__ import annotations
 
+import os
 from types import SimpleNamespace
 
 import anthropic
@@ -13,7 +14,7 @@ import openai
 import pytest
 from google.genai import errors as genai_errors
 
-from triage.llm import AnthropicLLM, GeminiLLM, OpenAILLM, crear_cliente_llm
+from triage.llm import AnthropicLLM, GeminiLLM, OpenAILLM, cargar_entorno, crear_cliente_llm
 from triage.ports import LLMError
 
 _REQUEST = httpx2.Request("POST", "https://example.invalid")
@@ -115,6 +116,29 @@ async def test_provider_errors_become_llm_error(adaptador):
 
     with pytest.raises(LLMError):
         await llm.complete("s", "p", "m")
+
+
+def test_keys_are_read_from_the_env_file_without_overriding_the_environment(tmp_path, monkeypatch):
+    archivo = tmp_path / ".env"
+    archivo.write_text("# comentario\nANTHROPIC_API_KEY=desde-archivo\nOPENAI_API_KEY=desde-archivo\n",
+                       encoding="utf-8")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "desde-entorno")
+
+    cargar_entorno(archivo)
+
+    assert os.environ["ANTHROPIC_API_KEY"] == "desde-archivo"
+    assert os.environ["OPENAI_API_KEY"] == "desde-entorno"
+
+
+def test_empty_key_in_the_env_file_counts_as_missing(tmp_path, monkeypatch):
+    archivo = tmp_path / ".env"
+    archivo.write_text("ANTHROPIC_API_KEY=\n", encoding="utf-8")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    cargar_entorno(archivo)
+
+    assert not os.getenv("ANTHROPIC_API_KEY")
 
 
 def test_unknown_provider_is_rejected_with_the_valid_names():

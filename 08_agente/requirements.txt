@@ -5,3 +5,5 @@ langgraph==1.2.16
 anthropic==2.2.0
 openai==3.37.0
 google-genai==2.33.0
+# Reads 08_agente/.env (already installed as a pydantic-settings dependency; pinned to make it explicit).
+python-dotenv==1.2.3

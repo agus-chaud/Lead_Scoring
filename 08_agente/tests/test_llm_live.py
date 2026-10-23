@@ -1,11 +1,16 @@
-"""The Anthropic adapter against the real API. Costs a few cents; skipped without ANTHROPIC_API_KEY."""
+"""The Anthropic adapter against the real API. Costs a few cents; skipped without ANTHROPIC_API_KEY.
+
+The key may come from the environment or from 08_agente/.env.
+"""
 from __future__ import annotations
 
 import os
 
 import pytest
 
-from triage.llm import crear_cliente_llm
+from triage.llm import cargar_entorno, crear_cliente_llm
+
+cargar_entorno()
 
 pytestmark = [
     pytest.mark.live_llm,

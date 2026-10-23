@@ -7,10 +7,16 @@ OpenAI and Gemini: implementado, no probado contra la API real.
 """
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import Any
+
+from dotenv import dotenv_values
 
 from triage.ports import LLMClient, LLMError
 
+# Git-ignored file where the user pastes the keys; a variable already in the environment wins.
+RUTA_ENV = Path(__file__).resolve().parents[1] / ".env"
 # A short note: generous enough that the cap never truncates it.
 MAX_TOKENS_NOTA = 4000
 # Models that accept server-side refusal fallback; Haiku 5.5 has none.
@@ -90,8 +96,19 @@ class GeminiLLM:
 _ADAPTADORES = {"anthropic": AnthropicLLM, "openai": OpenAILLM, "gemini": GeminiLLM}
 
 
+def cargar_entorno(ruta: Path = RUTA_ENV) -> None:
+    """Copy the keys of the .env file into the environment, without overriding what is set.
+
+    An empty value ("ANTHROPIC_API_KEY=") is skipped, so the key still counts as missing.
+    """
+    for clave, valor in dotenv_values(ruta).items():
+        if valor and clave not in os.environ:
+            os.environ[clave] = valor
+
+
 def crear_cliente_llm(proveedor: str = "anthropic") -> LLMClient:
     """Build the adapter for a provider name; the SDK reads its key from the environment."""
     if proveedor not in _ADAPTADORES:
         raise ValueError(f"Proveedor desconocido: elegí uno de {', '.join(_ADAPTADORES)}.")
+    cargar_entorno()
     return _ADAPTADORES[proveedor]()
