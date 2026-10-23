@@ -40,7 +40,6 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 |---|---|
 | Aprobar con negocio los umbrales de AGT-004 (hoy provisionales; DEC-013) | despliegue |
 | Probar los adaptadores de OpenAI y Gemini contra sus APIs reales (no hay keys) | despliegue |
-| Correr `tests/test_llm_live.py` con `ANTHROPIC_API_KEY` (en el entorno o en `08_agente/.env`) para dar por probado en vivo el adaptador de Anthropic | despliegue |
 | Decidir con negocio si algún valor real no visto equivale a una categoría de entrenamiento (por ejemplo, `Homemaker` y `Housewife`; AGT-014) | calidad-datos |
 
 ---

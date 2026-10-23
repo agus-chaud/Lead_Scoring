@@ -346,7 +346,7 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 
 **Conclusión:** Para el grafo, un proveedor caído, una key inválida y un rechazo son lo mismo: no hubo nota, se reintenta una vez y después se usa la plantilla. El vendedor siempre recibe el nivel y el score.
 
-**Lección aprendida:** El adaptador de Anthropic quedó probado con un SDK falso, pero el test en vivo (`tests/test_llm_live.py`, marca `live_llm`) se saltea sin `ANTHROPIC_API_KEY` en el entorno; en esta sesión no había key, así que la prueba en vivo queda pendiente. Un test que se saltea en silencio no prueba nada: por eso se corre con `-rs`, que muestra el motivo.
+**Lección aprendida:** El adaptador de Anthropic quedó probado con un SDK falso, pero el test en vivo (`tests/test_llm_live.py`, marca `live_llm`) se saltea sin `ANTHROPIC_API_KEY` en el entorno; la prueba en vivo pasó el 23/10/2026 con la key en `08_agente/.env`. Un test que se saltea en silencio no prueba nada: por eso se corre con `-rs`, que muestra el motivo.
 
 **Código afectado:** `08_agente/triage/llm.py`, `08_agente/triage/ports.py`, `08_agente/triage/nodes.py`, `08_agente/triage/state.py`, `08_agente/tests/test_llm_adapters.py`, `08_agente/tests/test_llm_live.py`, `08_agente/tests/fakes.py`, `08_agente/pytest.ini`.
 
