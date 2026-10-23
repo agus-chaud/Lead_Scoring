@@ -1,0 +1,162 @@
+# Registro de Decisiones del Agente — detalle completo
+
+**Este es el archivo de detalle.** `decisions.md` tiene el índice, el resumen corto de cada decisión y la lista de pendientes reales; conviene leerlo primero. Acá está el razonamiento completo de cada una: alternativa descartada, cifras exactas y código afectado. Mismos IDs que `decisions.md`, en el mismo orden. Las decisiones superadas NO se borran.
+
+Los IDs `AGT-NNN` son del agente de triage (`08_agente/`). Un `DEC-NNN` siempre remite a las decisiones del modelo, en `decisions.md` de la raíz.
+
+---
+
+## AGT-001: Modelos de LLM por tarea
+
+**Área:** despliegue | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Proveedor por defecto Anthropic. La nota al vendedor la redacta `claude-sonnet-5-5` y el juez de las evals es `claude-opus-5-5`. `claude-haiku-5-5` no tiene rol en producción: queda como alternativa configurable para comparar contra Sonnet en las evals. La detección de prompt injection no usa LLM. Los tres modelos se configuran por variable de entorno.
+
+**Alternativa descartada:** (1) Redactar la nota con Haiku para bajar costo. (2) Usar un LLM como detector de inyección. (3) Redactar con Haiku el pedido de datos faltantes.
+
+**Por qué la descartamos:** (1) La nota es el producto y su riesgo principal es citar mal un número o suavizar un aviso; ahí conviene pagar por fidelidad, y la comparación Haiku contra Sonnet queda medida en las evals en lugar de supuesta. (2) Un detector basado en LLM también se puede inyectar y suma latencia y costo; la defensa estructural (allowlist, AGT-007) evita que el texto llegue al LLM. (3) El motivo por el que falta cada dato es un hecho fijo de la ficha del modelo, no texto a redactar (AGT-006).
+
+**Conclusión:** Usar un LLM solo donde se necesita redactar; todo lo que es un hecho o una regla va en código. Antes de cambiar el modelo de la nota, comparar ambos en las evals.
+
+**Código afectado:** `08_agente/triage/` (configuración de modelos, a partir del subentregable 5).
+
+---
+
+## AGT-002: Carpeta del agente e invocación
+
+**Área:** setup | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** El agente vive en `08_agente/`, con el paquete Python `triage/` (grafo, nodos, guardrails, cliente MCP), `evals/`, `tests/` y su propio `pytest.ini`. Se invoca con la función `triage_lead(lead)` (la que usan tests y evals) y con la CLI `python -m triage --input lead.json`, que es una capa fina sobre la misma función.
+
+**Alternativa descartada:** Solo CLI, o solo función.
+
+**Por qué la descartamos:** Sin función, tests y evals tendrían que lanzar procesos y parsear texto. Sin CLI, no hay forma simple de mostrar el agente en el README ni en una demo. Con la CLI apoyada en la función hay un solo camino de ejecución.
+
+**Conclusión:** Toda forma nueva de invocar el agente debe llamar a `triage_lead`; nunca duplicar la lógica del grafo en una interfaz.
+
+**Código afectado:** `08_agente/`.
+
+---
+
+## AGT-003: Numeración propia para las decisiones del agente
+
+**Área:** trazabilidad | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Las decisiones del agente se registran en `08_agente/decisions.md` y `08_agente/decisions_detalle.md` con IDs `AGT-001`, `AGT-002`… y el mismo formato que el registro del modelo. En la raíz, DEC-020 resume el agente y enlaza a estos archivos.
+
+**Alternativa descartada:** (1) Numeración local `DEC-001`… dentro de `08_agente/`. (2) Seguir la numeración global (DEC-021…).
+
+**Por qué la descartamos:** (1) Las decisiones del agente citan seguido DEC-013, DEC-014 y DEC-017; con dos series `DEC` la cita sería ambigua. (2) La numeración global choca con el trabajo en paralelo sobre el modelo: mientras se diseñaba el agente, DEC-019 pasó a ser la regresión con splines.
+
+**Conclusión:** `DEC-NNN` siempre remite a la raíz y `AGT-NNN` al agente. Nunca registrar una decisión del agente con prefijo `DEC` salvo la paraguas DEC-020.
+
+**Código afectado:** `08_agente/decisions.md`, `08_agente/decisions_detalle.md`, `decisions.md`, `decisions_detalle.md`.
+
+---
+
+## AGT-004: Niveles y umbrales provisionales de decisión
+
+**Área:** despliegue | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente (pendiente de aprobación de negocio)
+
+**Decisión:** El nodo `decidir` asigna el nivel con código determinista y umbrales configurables: `contactar_ya` si score ≥ 0,70; `nurturing` si 0,30 ≤ score < 0,70; `descartar` si score < 0,30. Los umbrales son **provisionales y están pendientes de aprobación de negocio**: DEC-013 deja explícito que no hay umbrales comerciales aprobados.
+
+**Alternativa descartada:** (1) Que el LLM elija el nivel. (2) Usar la `prediccion` de la API (corte 0,5) como criterio de contacto.
+
+**Por qué la descartamos:** (1) Un nivel elegido por el LLM no es reproducible ni auditable. (2) El corte 0,5 es convencional y no separa urgencia: en validación (2.722 leads, modelo con splines) la tasa de compra por banda acompaña al score (modelo bien calibrado), lo que permite elegir cortes por tasa esperada:
+
+| Banda de score | % de leads | % que compra |
+|---|---|---|
+| < 0,10 | 37% | 4% |
+| 0,10–0,30 | 18% | 20% |
+| 0,30–0,50 | 10% | 39% |
+| 0,50–0,70 | 11% | 62% |
+| 0,70–0,90 | 13% | 82% |
+| ≥ 0,90 | 12% | 97% |
+
+Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `nurturing`, ~21% con ~51%; `descartar`, ~54% con ~9%. `descartar` deja afuera ~13% de los compradores, por eso la nota habla de "baja prioridad" y no de "no va a comprar".
+
+**Conclusión:** Nunca justificar un nivel con la `prediccion` de la API: un lead con 0,51 es `nurturing`. Si negocio aprueba otros cortes, cambiarlos en la configuración y actualizar esta entrada; no tocar el código del nodo.
+
+**Código afectado:** `08_agente/triage/` (nodo `decidir`).
+
+---
+
+## AGT-005: Datos críticos y puntuación provisional
+
+**Área:** calidad-datos | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Son críticos `origen`, `no_enviar_email`, `descarga_lm`, `tiempo_en_site_total` y `ult_actividad`. Si falta alguno, el agente devuelve `pedir_datos` con la lista exacta de lo que falta y, para cada campo, por qué hace falta, **y además puntúa de forma provisional**, aclarando que conviene volver a puntuar cuando se recupere el dato. Los faltantes no críticos (`score_actividad`, `score_perfil`, `ocupacion`, `ambito`, `visitas_total`, `paginas_vistas_visita`, `fuente`) se puntúan normalmente y solo generan aviso.
+
+**Alternativa descartada:** (1) No puntuar si falta un crítico (fail-closed). (2) Considerar críticas las variables que más pesan en el modelo, como los scores de marketing u `ocupacion`.
+
+**Por qué la descartamos:** (1) Hay casos en que el dato no se puede conseguir, y el lead quedaría sin atender, que es el error más caro para ventas. (2) El criterio es otro: crítico es lo que el modelo nunca vio faltante y casi nunca falta en el CRM, de modo que pedirlo es barato y su ausencia deja un score sin respaldo. En validación faltan 0% en `origen`, `no_enviar_email`, `descarga_lm` y `tiempo_en_site_total`, y 1% en `ult_actividad`; en cambio `score_actividad` y `score_perfil` faltan en el 45% (leads nuevos) y `ocupacion` en el 29%, y el modelo aprendió a tratar esos faltantes. Pedirlos haría que el agente pregunte en la mitad de los casos.
+
+**Conclusión:** Ante un dato crítico faltante, pedirlo y puntuar igual, siempre con la bandera `provisional`. Nunca completar el dato faltante con un valor inventado en el agente.
+
+**Código afectado:** `08_agente/triage/` (validación de entrada y nodo `decidir`).
+
+---
+
+## AGT-006: Nivel de un lead provisional sin tope
+
+**Área:** despliegue | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Un lead puntuado de forma provisional recibe el nivel que corresponde a su score, sin tope, con `provisional: true`. La nota empieza con el aviso y la lista de datos a recuperar. El motivo de cada dato faltante es texto fijo tomado de la ficha del modelo, no redactado por el LLM.
+
+**Alternativa descartada:** Limitar los leads provisionales a `nurturing` hasta recuperar el dato.
+
+**Por qué la descartamos:** Cuando falta un crítico el modelo no usa un valor al azar: lo codifica como la categoría de referencia ("No", u origen API / Lead Add Form) o usa la mediana en `tiempo_en_site_total`. Es un supuesto, no ruido. Un tope enfriaría a un lead de 0,92 por un campo del CRM, que cuesta más que contactarlo con un dato pendiente; la bandera deja la decisión al vendedor.
+
+**Conclusión:** Marcar la incertidumbre, no ocultar el resultado. Si una regla nueva baja el nivel de un lead, debe apoyarse en evidencia de negocio, no en la falta de un dato.
+
+**Código afectado:** `08_agente/triage/` (nodo `decidir`, plantilla de pedido de datos).
+
+---
+
+## AGT-007: Allowlist de valores categóricos en tres capas
+
+**Área:** calidad-datos | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Antes de llamar al MCP, cada campo categórico se valida en tres capas: (1) lista de categorías que el modelo vio en entrenamiento; (2) normalización de variantes obvias (mayúsculas, espacios, sinónimos explícitos de Yes/No) hacia esas categorías; (3) lista amplia de valores reales conocidos que el modelo no vio (por ejemplo `Retired` en `ocupacion` o `LinkedIn` en `fuente`), que se tratan como faltante con un aviso propio y se cuentan como señal de drift. Cualquier otro valor se trata como faltante, y el aviso no repite el texto recibido. Si el campo es crítico aplica AGT-005. Los campos que no existen en el contrato se descartan (el aviso nombra el campo, no su valor). Los numéricos imposibles (negativos, `visitas_total > 30`, `paginas_vistas_visita > 20`, texto donde va un número) rechazan el lead con el motivo.
+
+**Alternativa descartada:** (1) Pasar los valores tal cual y pedirle al LLM que ignore instrucciones. (2) Agregar a la allowlist del modelo los valores reales no vistos. (3) Mapear valores no vistos a una categoría parecida (`Retired` → `Unemployed`).
+
+**Por qué la descartamos:** (1) El modelo codifica un valor desconocido igual que la categoría de referencia, sin error. Para el mismo lead, cambiando solo `ocupacion`: un texto inyectado da 0,214 (igual que `Unemployed`, `Businessman` u `Other`), mientras que el faltante da 0,088. El score se rompe antes de que intervenga el LLM, y además `explain_score` devuelve el texto crudo en `valor`, que llega al contexto del LLM. (2) Un valor real no visto se codifica igual que uno inyectado; la allowlist responde "¿lo entiende el modelo?", no "¿existe?". (3) Sería una regla de modelado sin evidencia.
+
+**Conclusión:** Validar contra lo que entiende el modelo y tratar el resto como faltante; nunca reenviar texto libre no validado al MCP ni al LLM. Si un valor de la capa 3 aparece seguido, es señal para reentrenar, no para mapearlo a mano.
+
+**Código afectado:** `08_agente/triage/` (guardrails de entrada, subentregable 2).
+
+---
+
+## AGT-008: Interfaz común de LLM con adaptadores por proveedor
+
+**Área:** despliegue | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** El grafo depende de una interfaz `LLMClient` (`complete(system, prompt, model) -> str`). Hay un adaptador por proveedor con su SDK oficial: Anthropic se prueba en vivo con la key de entorno; OpenAI y Gemini se prueban con SDKs falsos y el README los marca como "implementado, no probado contra la API real". Los tests del grafo usan un `LLMClient` falso. El modelo de scoring también entra por un puerto (`ScoringPort`), cuyo adaptador real es el cliente MCP.
+
+**Alternativa descartada:** (1) Usar los wrappers de modelos de LangChain. (2) Implementar solo Anthropic. (3) Declarar los tres proveedores como probados.
+
+**Por qué la descartamos:** (1) LangGraph no requiere LangChain, y la capa extra oculta lo que hace el grafo. (2) El requisito es ser agnóstico de proveedor. (3) No hay keys de OpenAI ni Gemini (2026-10-23); afirmar que funcionan sin probarlo sería falso.
+
+**Conclusión:** El grafo nunca importa un SDK de proveedor ni el cliente MCP: recibe sus dependencias. Un proveedor pasa a "probado" solo después de correr las evals contra su API real.
+
+**Código afectado:** `08_agente/triage/ports.py`, `08_agente/triage/graph.py`, `08_agente/tests/fakes.py`.
+
+---
+
+## AGT-009: Reintento único y nota de plantilla ante fallas del guardrail
+
+**Área:** despliegue | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Si la nota no pasa el guardrail de salida, el grafo vuelve a `redactar_nota` una vez, con la lista de fallas como feedback. Si vuelve a fallar, entrega una nota de plantilla determinista armada solo con datos del MCP y del nodo `decidir`. El resultado indica si la nota vino del LLM o de la plantilla.
+
+**Alternativa descartada:** (1) Reintentar hasta que pase. (2) Devolver un error sin nota.
+
+**Por qué la descartamos:** (1) Un bucle sin tope puede no terminar y multiplica el costo; si dos intentos fallan, un tercero rara vez cambia el resultado. (2) El vendedor se queda sin información aunque el score y el nivel sean correctos.
+
+**Conclusión:** Toda salida del LLM tiene un límite de intentos y un camino determinista de respaldo. Medir en las evals qué porcentaje de notas termina en plantilla.
+
+**Código afectado:** `08_agente/triage/graph.py`.
+
+---

@@ -287,3 +287,17 @@
 **Conclusión:** El modelo sigue siendo aditivo en el logit, así que `/explain` (DEC-017) se mantiene exacto: cada variable continua aporta la suma de sus 8 columnas de curva. Fuera del rango de entrenamiento la curva queda fija en el valor del borde. Algunas formas no son intuitivas (por ejemplo, 0 páginas vistas por visita sube el score frente a un lead típico); reflejan los datos históricos. La auditoría de leakage (DEC-014) se hizo con el modelo lineal y no se repitió. La celda de persistencia original de `07_Modelizacion.ipynb` (celda 15) sobrescribe `informe_modelizacion.md` y agrega una línea a `copilot-instructions.md` con textos desactualizados si se ejecuta el notebook completo.
 
 **Código afectado:** `03_notebooks/07_Modelizacion.ipynb`, `06_resultados/Modelizacion/config_mejor_modelo.json`, `07_despliegue/01_reentrenamiento.py`, `07_despliegue/api/scoring.py`, `07_despliegue/artefacto_pipeline.pkl`, `07_despliegue/api/`, `07_despliegue/mcp_server/ficha_modelo.md`.
+
+## DEC-020: Agente de triage de leads sobre el servidor MCP
+
+**Área:** despliegue | **Fase:** integración | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Construir en `08_agente/` un agente en LangGraph con el flujo validar → puntuar (MCP) → explicar (MCP) → decidir (código) → redactar nota (LLM) → guardrails de salida, con golden set, evals y tests. El agente usa el modelo solo a través del servidor MCP por stdio (DEC-018). Sus decisiones de diseño se registran aparte, con IDs `AGT-NNN`, en `08_agente/decisions.md` y `08_agente/decisions_detalle.md`.
+
+**Alternativa descartada:** (1) Que un LLM con las herramientas del MCP decida libremente el nivel y redacte la nota. (2) Registrar cada decisión del agente en este archivo con numeración global.
+
+**Por qué la descartamos:** (1) Un nivel decidido por el LLM no es reproducible ni auditable, y el texto libre de los campos del lead puede inyectar instrucciones (AGT-007); por eso el nivel es código con umbrales provisionales (AGT-004) y el LLM solo redacta. (2) La numeración global choca con el trabajo en paralelo sobre el modelo y mezcla dos registros con lectores distintos (AGT-003).
+
+**Conclusión:** El agente nunca importa el modelo ni recalcula el score: todo dato numérico de la nota sale del MCP. Los umbrales de nivel siguen pendientes de aprobación de negocio (DEC-013); cambiarlos solo en la configuración del agente.
+
+**Código afectado:** `08_agente/`.
