@@ -11,6 +11,10 @@ class ScoringError(Exception):
     """The scoring side could not answer: API down, data rejected, tool failure."""
 
 
+class LLMError(Exception):
+    """The LLM provider could not give a note: API down, auth failure or a refusal."""
+
+
 class ScoringPort(Protocol):
     """Scores and explains one validated lead. The real adapter is the MCP client."""
 

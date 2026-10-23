@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from triage.ports import ScoringError
+from triage.ports import LLMError, ScoringError
 
 
 class FakeScoring:
@@ -41,12 +41,22 @@ class FakeScoring:
 
 
 class FakeLLM:
-    """LLMClient double that returns the queued notes in order and records prompts."""
+    """LLMClient double that returns the queued notes in order and records prompts.
 
-    def __init__(self, notes: list[str] | None = None) -> None:
+    A queued LLMError is raised instead of returned, like a provider failure or a refusal.
+    """
+
+    def __init__(self, notes: list[str | LLMError] | None = None) -> None:
         self._notes = list(notes or ["Nota de prueba."])
         self.prompts: list[str] = []
+        self.systems: list[str] = []
+        self.models: list[str] = []
 
     async def complete(self, system: str, prompt: str, model: str) -> str:
         self.prompts.append(prompt)
-        return self._notes.pop(0) if len(self._notes) > 1 else self._notes[0]
+        self.systems.append(system)
+        self.models.append(model)
+        nota = self._notes.pop(0) if len(self._notes) > 1 else self._notes[0]
+        if isinstance(nota, LLMError):
+            raise nota
+        return nota

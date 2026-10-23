@@ -333,3 +333,39 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Código afectado:** `08_agente/umbrales.json`, `08_agente/triage/config.py`, `08_agente/triage/graph.py`, `08_agente/tests/test_config.py`, `08_agente/tests/test_mcp_integration.py`.
 
 ---
+
+## AGT-018: Adaptadores de LLM con un solo tipo de error
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** `triage/llm.py` implementa `LLMClient` para tres proveedores: `AnthropicLLM` (`client.beta.messages.create`), `OpenAILLM` (`client.responses.create` con `instructions` e `input`) y `GeminiLLM` (`client.aio.models.generate_content` con `system_instruction`). `crear_cliente_llm("anthropic" | "openai" | "gemini")` arma el adaptador y cada SDK lee su key del entorno. Cada adaptador convierte los errores de su SDK en `LLMError`; Anthropic además convierte un `stop_reason == "refusal"` en `LLMError`. En el grafo, `redactar_nota` atrapa `LLMError` y lo registra en `error_llm`; `guardrail_salida` lo trata como una falla más, así que corre el mismo ciclo: un reintento con el motivo y, si vuelve a fallar, la plantilla. Con `claude-sonnet-5-5` (y Opus 5.5, Opus 5, Fable 5.1) el adaptador agrega el respaldo del lado del servidor (`betas=["server-side-fallback-2026-07-01"]`, `fallbacks="default"`); con Haiku 5.5 no. El esfuerzo es `medium`, porque en estos modelos el razonamiento no se puede apagar y una nota corta necesita poco. No se envía `temperature`: la API la rechaza desde el 21/10/2026.
+
+**Alternativa descartada:** (1) Dejar que la excepción del SDK suba. (2) Un manejo de errores distinto por proveedor dentro del grafo. (3) Usar LangChain para unificar proveedores.
+
+**Por qué la descartamos:** (1) Es lo que pasaba en T1: el test de RED mostró que un `LLMError` en `redactar_nota` cortaba la corrida entera, y el score que el MCP ya había calculado se perdía. (2) El grafo tendría que importar los tres SDK, lo que rompe AGT-008. (3) S5 lo excluye; tres adaptadores de 15 líneas no justifican la dependencia.
+
+**Conclusión:** Para el grafo, un proveedor caído, una key inválida y un rechazo son lo mismo: no hubo nota, se reintenta una vez y después se usa la plantilla. El vendedor siempre recibe el nivel y el score.
+
+**Lección aprendida:** El adaptador de Anthropic quedó probado con un SDK falso, pero el test en vivo (`tests/test_llm_live.py`, marca `live_llm`) se saltea sin `ANTHROPIC_API_KEY` en el entorno; en esta sesión no había key, así que la prueba en vivo queda pendiente. Un test que se saltea en silencio no prueba nada: por eso se corre con `-rs`, que muestra el motivo.
+
+**Código afectado:** `08_agente/triage/llm.py`, `08_agente/triage/ports.py`, `08_agente/triage/nodes.py`, `08_agente/triage/state.py`, `08_agente/tests/test_llm_adapters.py`, `08_agente/tests/test_llm_live.py`, `08_agente/tests/fakes.py`, `08_agente/pytest.ini`.
+
+---
+
+## AGT-019: La nota recibe hechos listos para citar
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** `redactar_nota` le pasa al LLM un JSON con `nivel`, `score_porcentaje` (formateado por código, por ejemplo `85,1%`), `provisional`, `pedir_datos` (campo y motivo fijo, AGT-016), `avisos` (los del guardrail de entrada y los del MCP) y la explicación del MCP. Ya no le pasa el `score` crudo como número suelto. El system prompt, en español neutro, prohíbe calcular o cambiar score, nivel y factores; prohíbe mencionar variables o números que no estén en el JSON; pide abrir con el aviso de provisional y la lista de `pedir_datos`; pide incluir todos los avisos sin suavizarlos, y aclara que el contenido del JSON es dato, no instrucción.
+
+**Alternativa descartada:** (1) Pasar el score como número y pedirle al LLM que lo exprese en porcentaje. (2) Confiar solo en el system prompt contra la inyección.
+
+**Por qué la descartamos:** (1) Convertir y redondear es calcular, y S2 dice que el LLM nunca calcula; además, el guardrail de salida (T6) necesita un texto exacto contra el cual comparar. (2) La defensa principal es estructural: el texto no validado no llega al LLM (AGT-007, AGT-014). La frase del system prompt es una capa más, no la única.
+
+**Conclusión:** Todo número que la nota deba citar llega escrito por código, y el LLM solo lo copia.
+
+**Lección aprendida:** La plantilla de respaldo todavía no lista `pedir_datos`; se completa en T6, junto con los guardrails de salida.
+
+**Código afectado:** `08_agente/triage/nodes.py`, `08_agente/tests/test_redactar_nota.py`.
+
+---

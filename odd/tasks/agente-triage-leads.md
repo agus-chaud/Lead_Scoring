@@ -24,7 +24,7 @@ Rama: feat/agente-triage | Entrega: ask-on-risk, un subentregable por vez con ap
 - [x] T2 (S7,S9) Guardrails de entrada (allowlist 3 capas, rangos, campos inventados, críticos) | inline | RED: ModuleNotFoundError triage.guardrails_entrada + 3 tests de integración (ocupación inyectada 0,338 en lugar de 0,154; `GOOGLE` 0,689 en lugar de 0,452; `visitas_total` 31 terminaba en `error`); GREEN: 49 tests | commit: feat(agente) guardrails de entrada
 - [x] T3 (S4,S8) Cliente MCP stdio, nodos puntuar/explicar con cross-check (hecha antes que T2, L7) | inline | RED: ModuleNotFoundError triage.mcp_scoring; GREEN: 20 tests (12 rápidos + 8 de integración); mutación del doble detectada por el test de contrato | commit: feat(agente) conexion MCP real
 - [x] T4 (S3,S7) Decidir: umbrales a config, bordes, provisional | inline | RED: ImportError cargar_ajustes; GREEN: 60 tests | commit: feat(agente) umbrales en archivo
-- [ ] T5 (S5,S6) Adaptadores LLM y redactar_nota | inline | — | —
+- [ ] T5 (S5,S6) Adaptadores LLM y redactar_nota | inline | RED: 5 tests de la nota (sin `score_porcentaje` ni `pedir_datos`; una falla del LLM tiraba abajo el grafo); GREEN: 76 tests + 1 salteado | código hecho; FALTA la prueba en vivo de Anthropic (sin `ANTHROPIC_API_KEY` en la sesión) | commit: feat(agente) adaptadores LLM
 - [ ] T6 (S2,S8,S9) Guardrails de salida, reintento, plantilla | inline | — | —
 - [ ] T7 (S10) Script del golden set | inline | — | —
 - [ ] T8 (S11) Runner de evals + reporte | inline | — | —
@@ -55,4 +55,6 @@ Rama: feat/agente-triage | Entrega: ask-on-risk, un subentregable por vez con ap
 - L13 (2026-10-23, usuario): "explicame simple y breve que es la t4" → explicada: cortes ya aplicados desde T1; faltaba sacarlos del código, validarlos y fijar el caso provisional.
 - L14 (2026-10-23, usuario): "dale, ejecuta t4".
 - T4 (2026-10-23): umbrales en `08_agente/umbrales.json` con nota `_estado`; `cargar_ajustes()` valida números entre 0 y 1, orden, claves faltantes y desconocidas (AGT-017); `build_graph` usa el archivo si no recibe `ajustes`. Bordes ya cubiertos por `test_level_follows_provisional_thresholds` (T1); caso provisional sin tope cubierto por `test_missing_critical_fields_ask_for_data_and_still_score_provisionally` (T2). `TriageConfig()` sin umbrales ya no es válido (solo lo usaba un test de integración, actualizado). Risk: none.
-- NEXT: T5 (adaptadores LLM y `redactar_nota`), con aprobación del usuario.
+- L15 (2026-10-23, usuario): "dale, sigamos con t5".
+- T5 (2026-10-23): `triage/llm.py` con adaptadores Anthropic (`beta.messages.create`, respaldo del lado del servidor en Sonnet 5.5, esfuerzo `medium`), OpenAI (`responses.create`) y Gemini (`aio.models.generate_content`), todos con `LLMError`; `crear_cliente_llm`. `redactar_nota` con system prompt real y `score_porcentaje`, `pedir_datos` y avisos en el JSON; una falla del proveedor cuenta como intento fallido (AGT-018, AGT-019). Firmas verificadas en los SDK instalados (anthropic 2.2.0, openai 3.37.0, google-genai 2.33.0). No se leyó `.env` (regla de denegación). Risk: none (el cambio en `guardrail_salida` está cubierto por los tests de reintento y plantilla de T1, que siguen en verde).
+- NEXT: correr `tests/test_llm_live.py` con la key para cerrar T5; después T6 (guardrails de salida y plantilla con `pedir_datos`).

@@ -27,4 +27,6 @@ class TriageState(TypedDict, total=False):
     nota: str
     fuente_nota: Literal["llm", "plantilla"]
     intentos_nota: int
+    # Why the provider gave no note on the last attempt; empty when it answered.
+    error_llm: str
     fallas_guardrail: list[str]

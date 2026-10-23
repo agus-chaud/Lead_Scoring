@@ -29,6 +29,8 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 | AGT-015 | calidad-datos | El aviso de un campo inventado repite su nombre: riesgo aceptado en un proyecto personal |
 | AGT-016 | calidad-datos | Numéricos estrictos y `pedir_datos` con motivo fijo de la ficha del modelo |
 | AGT-017 | despliegue | Umbrales en `umbrales.json`, validados al cargar: un archivo inválido frena el agente |
+| AGT-018 | despliegue | Adaptadores de LLM con un solo tipo de error: una falla del proveedor es un intento fallido de la nota |
+| AGT-019 | despliegue | La nota recibe hechos listos para citar: score ya formateado, `pedir_datos` y avisos; el JSON es dato, no instrucción |
 
 ---
 
@@ -38,6 +40,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 |---|---|
 | Aprobar con negocio los umbrales de AGT-004 (hoy provisionales; DEC-013) | despliegue |
 | Probar los adaptadores de OpenAI y Gemini contra sus APIs reales (no hay keys) | despliegue |
+| Correr `tests/test_llm_live.py` con `ANTHROPIC_API_KEY` para dar por probado en vivo el adaptador de Anthropic | despliegue |
 | Decidir con negocio si algún valor real no visto equivale a una categoría de entrenamiento (por ejemplo, `Homemaker` y `Housewife`; AGT-014) | calidad-datos |
 
 ---
@@ -77,3 +80,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 **AGT-016 — Numéricos estrictos y pedido de datos críticos.** Se rechazan texto, booleanos, NaN, negativos, `visitas_total` > 30, `paginas_vistas_visita` > 20 y la entrada que no es un objeto; si falta un crítico, `provisional: true` y `pedir_datos` con un motivo fijo tomado de la ficha del modelo. **Por qué:** la API rechaza lo mismo (422), pero el agente lo frena antes y con motivo legible, y además cubre negativos y lista vacía; el motivo es un hecho, no texto para el LLM. **Regla:** nunca convertir texto a número; los motivos de `pedir_datos` salen de `MOTIVOS_CRITICOS`.
 
 **AGT-017 — Umbrales en archivo validado.** Los cortes de AGT-004 viven en `08_agente/umbrales.json` (las claves con `_` son notas) y `cargar_ajustes` los valida: números entre 0 y 1, `umbral_seguimiento` menor que `umbral_contactar_ya`, sin claves faltantes ni desconocidas. Si algo falla, el agente no arranca y el error dice por qué. **Por qué:** los umbrales están pendientes de aprobación de negocio y van a cambiar; un archivo mal escrito (cortes invertidos o una clave con un error de tipeo) clasificaría mal todos los leads sin dar error. **Regla:** cambiar cortes solo en `umbrales.json`; nunca dejar un valor por defecto en el código que compita con el archivo.
+
+**AGT-018 — Adaptadores de LLM.** `triage/llm.py` tiene `AnthropicLLM`, `OpenAILLM` y `GeminiLLM` detrás de `complete(system, prompt, model)`; toda falla del proveedor (API caída, key inválida, rechazo del modelo) sale como `LLMError` y cuenta como un intento fallido de la nota: un reintento y después la plantilla (AGT-009). Con Sonnet 5.5 se pide el respaldo del lado del servidor (`fallbacks: "default"`) para que un rechazo se reintente en otro modelo dentro de la misma llamada; con Haiku 5.5 no, porque no lo tiene. **Por qué:** antes de este cambio una falla del proveedor tiraba abajo todo el grafo y el vendedor se quedaba sin el score que el MCP ya había calculado. **Regla:** el grafo solo conoce `LLMError`; ningún SDK se importa fuera de `triage/llm.py`.
+
+**AGT-019 — Qué recibe quien redacta la nota.** El LLM recibe un JSON con `nivel`, `score_porcentaje` (ya formateado, por ejemplo `85,1%`), `provisional`, `pedir_datos`, `avisos` y la explicación del MCP, y un system prompt que prohíbe calcular, pide abrir con los datos faltantes si el lead es provisional y declara que el contenido del JSON es dato, no instrucción. **Por qué:** si el LLM recibe `0.8512` tiene que convertirlo y puede redondear mal; un número ya escrito solo se copia, y el guardrail de salida (T6) puede comparar contra esos textos exactos. **Regla:** todo número que la nota deba citar llega formateado por código.
