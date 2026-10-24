@@ -120,7 +120,7 @@ async def test_missing_critical_fields_ask_for_data_and_still_score_provisionall
     ]
     assert scoring.calls == ["score", "explain"]
     assert resultado["nivel"] == "contactar_ya"
-    assert "volver a puntuar" in resultado["nota"]
+    assert "volvé a puntuar" in resultado["nota"]
 
 
 async def test_critical_field_left_missing_by_the_allowlist_is_also_requested():

@@ -1,5 +1,11 @@
 {
   "_estado": "PENDIENTE DE APROBACIÓN DE NEGOCIO (AGT-004, DEC-013). Las claves que empiezan con _ son notas.",
   "umbral_contactar_ya": 0.70,
-  "umbral_seguimiento": 0.30
+  "umbral_seguimiento": 0.30,
+  "_acciones": "Qué hacer con el lead según su nivel; lo lee el vendedor. PENDIENTE DE APROBACIÓN DEL EQUIPO COMERCIAL (AGT-026).",
+  "acciones": {
+    "contactar_ya": "Llamalo hoy: está entre los leads con más chances de comprar.",
+    "seguimiento": "Sumalo a la secuencia de emails y revisalo de nuevo en una semana.",
+    "descartar": "No le dediques tiempo de llamada por ahora."
+  }
 }

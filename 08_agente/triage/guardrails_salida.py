@@ -2,7 +2,7 @@
 
 `datos` is the JSON the note writer received: MCP response plus input-guardrail facts. A number
 or a snake_case variable name that does not appear there was invented or computed by the LLM.
-Warnings and the data to request are not left to the LLM: `armar_nota` adds them (S7, S8).
+Warnings and the data to request are not left to the LLM: `nota_vendedor.armar_nota` adds them (S7, S8).
 """
 from __future__ import annotations
 
@@ -57,18 +57,3 @@ def check_note(nota: str, datos: dict[str, Any]) -> list[str]:
     if otros:
         fallas.append(f"menciona el nivel {', '.join(otros)}, pero el nivel decidido es {datos['nivel']}")
     return fallas
-
-
-def armar_nota(cuerpo: str, pedir_datos: list[dict[str, str]], avisos: list[str]) -> str:
-    """Final note: data to request first (provisional lead), then the body, then every warning."""
-    partes = []
-    if pedir_datos:
-        lineas = "\n".join(f"- {p['campo']}: {p['motivo']}" for p in pedir_datos)
-        partes.append(
-            "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando "
-            f"se recuperen. Datos a pedir:\n{lineas}"
-        )
-    partes.append(cuerpo.strip())
-    if avisos:
-        partes.append("Avisos:\n" + "\n".join(f"- {aviso}" for aviso in avisos))
-    return "\n\n".join(partes)

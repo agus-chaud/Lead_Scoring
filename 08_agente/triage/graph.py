@@ -52,8 +52,8 @@ def build_graph(scoring: ScoringPort, llm: LLMClient, ajustes: TriageConfig | No
     builder.add_node("error_consistencia", nodes.error_consistencia)
     builder.add_node("decidir", partial(nodes.decidir, ajustes=ajustes))
     builder.add_node("redactar_nota", partial(nodes.redactar_nota, llm=llm, ajustes=ajustes))
-    builder.add_node("guardrail_salida", nodes.guardrail_salida)
-    builder.add_node("nota_plantilla", nodes.nota_plantilla)
+    builder.add_node("guardrail_salida", partial(nodes.guardrail_salida, ajustes=ajustes))
+    builder.add_node("nota_plantilla", partial(nodes.nota_plantilla, ajustes=ajustes))
 
     builder.add_edge(START, "validar_entrada")
     builder.add_conditional_edges(

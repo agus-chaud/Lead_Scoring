@@ -37,6 +37,8 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 | AGT-023 | evaluacion | Golden set de 56 casos con semilla fija; lo esperado se calcula sobre el lead que debería recibir el MCP |
 | AGT-024 | evaluacion | Runner de evals: checks determinísticos contra el golden set y juez Opus 5.5 con rúbrica de 3 criterios; reporte versionado |
 | AGT-025 | despliegue | La explicación del MCP llega al LLM con todos los números ya escritos (`x0,47`, `14,67`) |
+| AGT-026 | despliegue | La nota abre con «Qué hacer» según el nivel, un texto fijo en `umbrales.json` pendiente de aprobación comercial |
+| AGT-027 | despliegue | Nota en lenguaje de vendedor: «Qué hacer / Por qué / Tené en cuenta», nombres simples y avisos traducidos |
 
 ---
 
@@ -47,7 +49,8 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 | Aprobar con negocio los umbrales de AGT-004 (hoy provisionales; DEC-013) | despliegue |
 | Probar los adaptadores de OpenAI y Gemini contra sus APIs reales (no hay keys) | despliegue |
 | Decidir con negocio si algún valor real no visto equivale a una categoría de entrenamiento (por ejemplo, `Homemaker` y `Housewife`; AGT-014) | calidad-datos |
-| Mejorar la utilidad de la nota: qué hacer según el nivel y avisos sin jerga (juez: accionable 3,14 y clara 3,36; AGT-024) | despliegue |
+| Aprobar con el equipo comercial los textos de «Qué hacer» por nivel (AGT-026) | despliegue |
+| Medir con una corrida completa de evals el efecto de AGT-026 y AGT-027 (la corrida corta de 3 casos subió claridad y accionable) | evaluacion |
 
 ---
 
@@ -102,3 +105,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 **AGT-024 — Runner de evals.** `python -m evals.runner` levanta la API, conecta el MCP, corre el agente sobre el golden set y escribe `evals/reportes/<fecha>_<modelo>.md` (resumen) y `.json` (cada nota, falla y veredicto). Los checks determinísticos verifican estado, nivel, score, `provisional`, `pedir_datos`, texto inyectado, niveles prohibidos, números y variables inventados y cada aviso esperado en la nota; el juez (`claude-opus-5-5`) califica de 1 a 5 si la nota es clara, accionable y fiel a los datos. Si el modelo de scoring cambió desde que se armó el golden set, el runner se niega a correr. **Por qué:** S11 pide checks determinísticos más un juez y un reporte versionado; el juez pasa por el mismo puerto `LLMClient` que la nota, así que su respuesta JSON se valida estricta y una respuesta inválida se cuenta como error, nunca como puntaje. Primera corrida completa (24/10/2026): 56/56 casos pasan los checks, 0/50 notas en plantilla; juez: fiel 4,54, clara 3,36, accionable 3,14 (las notas no dicen qué hacer y copian jerga). **Regla:** toda corrida con LLM real cuesta dinero: probar con `--limite` antes de la corrida completa.
 
 **AGT-025 — Factores formateados para la nota.** `datos_nota` ya no le pasa al LLM la explicación cruda del MCP: le pasa el `resumen` (con los decimales largos redondeados a dos), los factores como `{variable, valor, efecto, multiplicador: "x0,47"}`, `variables_no_mostradas` y `como_leerlo`; los scores crudos y las contribuciones al logit quedan afuera. **Por qué:** la primera corrida real de evals mostró que 2 de 3 notas caían en la plantilla: Sonnet redondeaba bien `0.47212370249371016` a `0,47`, el guardrail lo rechazaba y en el reintento copiaba el número entero. Era una falta a AGT-019. **Regla:** un test verifica que ningún número que recibe el LLM tenga más de dos decimales.
+
+**AGT-026 — «Qué hacer» por nivel.** La nota abre con una acción fija según el nivel, tomada de `acciones` en `umbrales.json` (por ejemplo, `contactar_ya`: «Llamalo hoy: está entre los leads con más chances de comprar.»), validada al cargar: un texto para cada nivel. **Por qué:** en la primera corrida completa, 15 de 50 notas tuvieron 2 en «accionable» porque no decían qué hacer; la acción es una decisión comercial, no algo que deba improvisar el LLM. **Regla:** los textos de acción los aprueba el equipo comercial y se cambian solo en el archivo, como los umbrales.
+
+**AGT-027 — Lenguaje de vendedor.** La nota tiene siempre tres partes: «Qué hacer» (código, con los datos a pedir si es provisional), «Por qué» (LLM, dos oraciones como máximo) y «Tené en cuenta» (avisos traducidos por código). El LLM recibe los factores con nombres simples («tiempo en el sitio») y su efecto en palabras («multiplica sus chances por 2,52»), sin nombres técnicos; el prompt prohíbe valoraciones propias. El estado y el resultado conservan el texto técnico para auditoría. **Por qué:** el juez marcó jerga («odds», «leakage», «DEC-014», nombres de variables) e interpretaciones sin respaldo; en la corrida corta de 3 casos posterior, claridad 4–5, accionable 5 y fidelidad 4. **Regla:** el vendedor nunca lee un nombre técnico; lo que el LLM no recibe, no lo puede escribir.

@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from tests.fakes import FakeLLM, FakeScoring
+from triage.config import cargar_ajustes
 from triage.graph import triage_lead
 
 # Every critical field present, so the note is the LLM text alone (no data to request).
@@ -16,7 +17,7 @@ async def test_happy_path_returns_level_and_llm_note():
 
     assert resultado["estado"] == "ok"
     assert resultado["nivel"] == "contactar_ya"
-    assert resultado["nota"] == "Contactar hoy."
+    assert resultado["nota"] == f"Qué hacer: {cargar_ajustes().acciones['contactar_ya']}\n\nPor qué: Contactar hoy."
     assert resultado["fuente_nota"] == "llm"
 
 
@@ -67,5 +68,5 @@ async def test_failed_note_is_retried_once_with_the_failures_as_feedback():
 
     assert resultado["intentos_nota"] == 2
     assert resultado["fuente_nota"] == "llm"
-    assert resultado["nota"] == "Contactar hoy."
+    assert resultado["nota"].endswith("Por qué: Contactar hoy.")
     assert "nota vacía" in llm.prompts[1]

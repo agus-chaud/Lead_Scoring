@@ -38,8 +38,10 @@ async def test_every_number_the_note_writer_gets_is_already_formatted():
 
     datos = _datos(llm.prompts[0])
     assert re.findall(r"\d+[.,]\d{3,}", json.dumps(datos)) == []
-    assert datos["explicacion"]["factores"] == [
-        {"variable": "score_perfil", "valor": "14,67", "efecto": "baja", "multiplicador": "x0,47"}
+    # Plain words for a seller: no technical variable name, the multiplier as an effect.
+    assert datos["factores"] == [
+        {"dato": "puntaje de perfil", "valor": "14,67", "efecto": "baja",
+         "impacto": "divide sus chances por 2,12"}
     ]
 
 
@@ -59,5 +61,5 @@ async def test_provider_failure_then_success_keeps_the_llm_note():
 
     resultado = await triage_lead(LEAD, scoring=FakeScoring(score=0.85), llm=llm)
 
-    assert resultado["nota"] == "Contactar hoy."
+    assert resultado["nota"].endswith("Por qué: Contactar hoy.")
     assert resultado["fuente_nota"] == "llm"

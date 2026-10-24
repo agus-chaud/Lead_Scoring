@@ -1,6 +1,8 @@
 """The agent against the real MCP server and the real API (only the LLM is a double)."""
 from __future__ import annotations
 
+import json
+
 import httpx
 import pytest
 
@@ -47,8 +49,8 @@ async def test_missing_field_warning_from_the_mcp_reaches_the_result(mcp_scoring
 async def test_leakage_warning_from_the_mcp_reaches_the_result(mcp_scoring):
     resultado = await triage_lead(LEAD, scoring=mcp_scoring, llm=FakeLLM())
 
-    avisos_en_nota = resultado["nota"].split("Avisos:")[1]
-    assert "leakage" in avisos_en_nota and "ult_actividad" in avisos_en_nota
+    tene_en_cuenta = resultado["nota"].split("Tené en cuenta:")[1]
+    assert "después del primer contacto" in tene_en_cuenta and "última actividad" in tene_en_cuenta
 
 
 async def test_value_the_api_rejects_is_rejected_by_the_agent_first(api_url, mcp_scoring):
@@ -106,10 +108,17 @@ async def test_fake_scoring_returns_the_same_fields_as_the_real_mcp(mcp_scoring)
         assert {k: type(v) for k, v in doble.items()} == {k: type(v) for k, v in real.items()}, herramienta
 
 
-async def test_note_that_restates_the_real_mcp_summary_passes_the_output_guardrail(mcp_scoring):
-    explicacion = await mcp_scoring.explain(LEAD)
+class _EcoLLM:
+    """Writes a note from the facts it receives, as a careful LLM would: score and top factor."""
 
-    resultado = await triage_lead(LEAD, scoring=mcp_scoring, llm=FakeLLM([explicacion["resumen"]]))
+    async def complete(self, system: str, prompt: str, model: str) -> str:
+        datos = json.loads(prompt[prompt.index("{"):prompt.rindex("}") + 1])
+        factor = datos["factores"][0]
+        return f"Tiene {datos['score_porcentaje']} de probabilidad: {factor['dato']} {factor['impacto']}."
+
+
+async def test_note_built_only_from_the_real_plain_facts_passes_the_output_guardrail(mcp_scoring):
+    resultado = await triage_lead(LEAD, scoring=mcp_scoring, llm=_EcoLLM())
 
     assert resultado["fallas_guardrail"] == []
     assert resultado["fuente_nota"] == "llm"

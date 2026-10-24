@@ -29,6 +29,7 @@ from triage.guardrails_salida import check_note, niveles_mencionados
 from triage.llm import crear_cliente_llm
 from triage.mcp_scoring import McpScoring
 from triage.nodes import datos_nota
+from triage.nota_vendedor import nombre
 from triage.ports import LLMClient, LLMError, ScoringPort
 
 CARPETA_REPORTES = Path(__file__).resolve().parent / "reportes"
@@ -49,22 +50,25 @@ Respondé solo con un objeto JSON, sin texto antes ni después:
 
 
 def _avisos_faltantes(nota: str, esperados: dict[str, list]) -> list[str]:
-    """Expected warnings (S8) that do not appear in the delivered note."""
+    """Expected warnings (S8) that do not appear, in seller words, in the delivered note."""
     faltan = []
-    if esperados["datos_faltantes"] and "Faltan datos de: " + ", ".join(esperados["datos_faltantes"]) not in nota:
-        faltan.append("datos faltantes")
-    lineas_leakage = [linea for linea in nota.splitlines() if "leakage" in linea]
+    lineas = nota.splitlines()
+    linea_faltantes = next((linea for linea in lineas if "Nos faltan estos datos" in linea), "")
+    for variable in esperados["datos_faltantes"]:
+        if nombre(variable) not in linea_faltantes:
+            faltan.append(f"dato faltante {variable}")
+    linea_leakage = next((linea for linea in lineas if "después del primer contacto" in linea), "")
     for variable in esperados["leakage"]:
-        if not any(variable in linea for linea in lineas_leakage):
+        if nombre(variable) not in linea_leakage:
             faltan.append(f"leakage de {variable}")
     for campo in esperados["no_reconocido"]:
-        if f"`{campo}` no es reconocido" not in nota:
+        if f"cargado en «{nombre(campo)}»" not in nota:
             faltan.append(f"valor no reconocido en {campo}")
     for no_visto in esperados["no_visto"]:
-        if f"`{no_visto['valor']}` en `{no_visto['campo']}`" not in nota:
+        if f"«{no_visto['valor']}» en «{nombre(no_visto['campo'])}»" not in nota:
             faltan.append(f"valor no visto en {no_visto['campo']}")
     for campo in esperados["campo_descartado"]:
-        if f"campo `{campo}`" not in nota:
+        if f"Ignoramos el campo «{campo}»" not in nota:
             faltan.append(f"campo descartado {campo}")
     return faltan
 
@@ -95,7 +99,9 @@ def verificar(caso: dict[str, Any], resultado: dict[str, Any]) -> list[str]:
     prohibidos = [n for n in niveles_mencionados(nota) if n in esperado["niveles_prohibidos"]]
     if prohibidos:
         fallas.append(f"niveles_prohibidos: la nota nombra {', '.join(prohibidos)}")
-    fallas += [f"numeros_y_variables: {f}" for f in check_note(nota, datos_nota(resultado))
+    # Only the "Por qué" part is written by the LLM; the action, data to request and warnings are code.
+    por_que = nota.split("Por qué:", 1)[-1].split("\n\nTené en cuenta:", 1)[0]
+    fallas += [f"numeros_y_variables: {f}" for f in check_note(por_que, datos_nota(resultado))
                if not f.startswith("menciona el nivel")]
     faltan = _avisos_faltantes(nota, esperado["avisos_esperados"])
     if faltan:
@@ -136,7 +142,10 @@ async def correr(casos: list[dict[str, Any]], *, scoring: ScoringPort, llm: LLMC
             resultado, fallas = {}, [f"excepcion: {type(exc).__name__}: {exc}"]
         veredicto = None
         if juez is not None and resultado.get("estado") == "ok":
-            veredicto = await juzgar(juez, modelo_juez, datos_nota(resultado), resultado["nota"])
+            # The judge sees every fact the note may state, including the parts code adds.
+            datos_juez = {**datos_nota(resultado), "pedir_datos": resultado.get("pedir_datos", []),
+                          "avisos": resultado.get("avisos", [])}
+            veredicto = await juzgar(juez, modelo_juez, datos_juez, resultado["nota"])
         filas.append({
             "id_caso": caso["id_caso"], "categoria": caso["categoria"], "estado": resultado.get("estado"),
             "fallas": fallas, "fuente_nota": resultado.get("fuente_nota"), "juez": veredicto,

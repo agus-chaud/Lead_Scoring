@@ -410,6 +410,8 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 
 **Conclusión:** Lo obligatorio lo escribe el código y el LLM solo redacta la explicación. La plantilla de respaldo también lista los datos a pedir.
 
+**Actualización (24/10/2026):** con AGT-026 y AGT-027 la nota abre con «Qué hacer» (y ahí van los datos a pedir), sigue con «Por qué» y cierra con «Tené en cuenta»; los avisos y los motivos se muestran traducidos al idioma del vendedor. `armar_nota` se mudó a `triage/nota_vendedor.py`.
+
 **Lección aprendida:** Dos tests de T1 usaban un lead sin datos críticos y esperaban la nota exacta del LLM; ahora esa nota abre con los datos a pedir. Se completaron los críticos del lead de prueba para que esos tests sigan midiendo lo mismo.
 
 **Código afectado:** `08_agente/triage/guardrails_salida.py`, `08_agente/triage/nodes.py`, `08_agente/triage/guardrails_entrada.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_input_guardrails.py`, `08_agente/tests/test_graph_skeleton.py`.
@@ -489,5 +491,41 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Lección aprendida:** Los tests con dobles no podían encontrar este defecto, porque el doble devolvía `factores_principales` vacío. Lo encontró la primera corrida real de evals, de solo 3 casos: una eval chica contra el sistema real vale más que muchos tests contra un doble incompleto. El doble ahora acepta factores con la forma real (números con muchos decimales).
 
 **Código afectado:** `08_agente/triage/nodes.py`, `08_agente/tests/test_redactar_nota.py`, `08_agente/tests/fakes.py`.
+
+---
+
+## AGT-026: La nota abre con «Qué hacer» según el nivel
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-24 | **Estado:** Vigente (pendiente de aprobación del equipo comercial)
+
+**Decisión:** `umbrales.json` suma la clave `acciones`, un texto por nivel: `contactar_ya` → «Llamalo hoy: está entre los leads con más chances de comprar.»; `seguimiento` → «Sumalo a la secuencia de emails y revisalo de nuevo en una semana.»; `descartar` → «No le dediques tiempo de llamada por ahora.». `TriageConfig` exige un texto no vacío para cada uno de los tres niveles; si falta alguno, el agente no arranca (AGT-017). La nota (del LLM o de la plantilla) abre con «Qué hacer: <acción>». Los textos no nombran el nivel, para no chocar con el check de niveles prohibidos.
+
+**Alternativa descartada:** (1) Que el LLM escriba qué hacer. (2) Textos de acción fijos en el código.
+
+**Por qué la descartamos:** (1) La acción comercial es una regla de negocio y tiene que ser igual para todos los leads del mismo nivel (AGT-010: el LLM solo redacta). (2) Los va a cambiar el equipo comercial; igual que con los umbrales, se editan en el archivo sin tocar el código.
+
+**Conclusión:** El vendedor siempre lee primero qué hacer, y esa acción es la misma para todo el nivel.
+
+**Lección aprendida:** En la primera corrida completa (AGT-024), 15 de 50 notas tuvieron 2 en «accionable» y el promedio fue 3,14. En la corrida corta posterior (3 casos), accionable dio 5 en los tres.
+
+**Código afectado:** `08_agente/umbrales.json`, `08_agente/triage/config.py`, `08_agente/triage/nodes.py`, `08_agente/triage/graph.py`, `08_agente/tests/test_config.py`.
+
+---
+
+## AGT-027: La nota en el idioma del vendedor
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-24 | **Estado:** Vigente
+
+**Decisión:** El módulo `triage/nota_vendedor.py` reúne todo lo que lee el vendedor. (1) `NOMBRES_VENDEDOR`: un nombre simple por campo («forma de registro», «tiempo en el sitio», «última actividad»…). (2) `traducir_aviso`: los cinco tipos de aviso del proyecto en palabras simples (datos faltantes, posible leakage, valor no reconocido, valor no visto, campo descartado); un aviso desconocido se deja tal cual, para no perderlo. (3) `MOTIVOS_VENDEDOR`: por qué hace falta cada dato crítico, con los mismos hechos de la ficha del modelo. (4) `armar_nota(accion, cuerpo, pedir_datos, avisos)`: «Qué hacer» (acción y, si es provisional, los datos a pedir), «Por qué» (texto del LLM o de la plantilla) y «Tené en cuenta» (avisos traducidos). `datos_nota` ahora le pasa al LLM solo `nivel`, `score_porcentaje`, `score_lead_promedio`, `provisional` y los factores como `{dato, valor, efecto, impacto}`, con el impacto en palabras («multiplica sus chances por 2,52», «divide sus chances por 2,12», «casi no cambia sus chances» entre ×0,95 y ×1,05). El `resumen` del MCP, `como_leerlo`, los avisos y `pedir_datos` ya no llegan al LLM. El system prompt pide dos oraciones como máximo, prohíbe nombres técnicos, la palabra «odds» y valoraciones propias, y le dice que no escriba qué hacer ni repita avisos.
+
+**Alternativa descartada:** (1) Pedirle al LLM que traduzca la jerga. (2) Cambiar los textos del MCP. (3) Guardar los avisos ya traducidos en el estado.
+
+**Por qué la descartamos:** (1) Lo que el LLM no recibe no lo puede escribir: sin nombres técnicos en sus datos, el guardrail de variables rechaza cualquier `snake_case` que aparezca. (2) El MCP lo usan otros clientes y está fuera del alcance. (3) El resultado del agente es también para auditoría y evals; el texto técnico se conserva y solo se traduce la nota.
+
+**Conclusión:** La nota tiene siempre la misma forma y el vendedor no lee jerga técnica.
+
+**Lección aprendida:** (1) El cambio rompió dos verificaciones del runner, y las dos se corrigieron. La regla de números y variables marcaba como inventado un campo descartado que nombra el código, así que ahora revisa solo la parte «Por qué». El juez ya no veía los avisos y bajaba la fidelidad, así que ahora recibe también `avisos` y `pedir_datos`. (2) En la corrida corta de 3 casos, el juez dio claridad 4–5, accionable 5 y fidelidad 4 (antes, 3,36, 3,14 y 4,54 de promedio). Lo que sigue marcando: valores de categorías sin traducir (`SMS Sent`), el tiempo en el sitio sin unidad y la omisión del factor que baja las chances.
+
+**Código afectado:** `08_agente/triage/nota_vendedor.py`, `08_agente/triage/nodes.py`, `08_agente/triage/guardrails_salida.py` (`armar_nota` se mudó a `nota_vendedor`), `08_agente/evals/runner.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_redactar_nota.py`, `08_agente/tests/test_graph_skeleton.py`, `08_agente/tests/test_input_guardrails.py`, `08_agente/tests/test_mcp_integration.py`, `08_agente/tests/test_eval_runner.py`.
 
 ---
