@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from triage.config import TriageConfig
@@ -25,6 +26,38 @@ Reglas:
 
 def _porcentaje(valor: float) -> str:
     return f"{valor * 100:.1f}%".replace(".", ",")
+
+
+def _cifra(valor: Any) -> Any:
+    """A number as the seller reads it: integers without decimals, the rest with two at most."""
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return valor
+    if float(valor).is_integer():
+        return str(int(valor))
+    return f"{valor:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _acortar_numeros(texto: str) -> str:
+    """Round the long decimals the MCP copies from the lead (2.3333333333333335 -> 2,33)."""
+    return re.sub(r"\d+\.\d{3,}", lambda m: _cifra(float(m.group())), texto)
+
+
+def _explicacion_para_nota(explicacion: dict[str, Any]) -> dict[str, Any]:
+    """The MCP explanation with every number already written, so the LLM copies instead of rounding.
+
+    Raw scores and logit contributions are left out: the score is in `score_porcentaje` and in
+    the MCP summary, and the logit is not something a seller reads (AGT-019, AGT-025).
+    """
+    return {
+        "resumen": _acortar_numeros(explicacion["resumen"]),
+        "factores": [
+            {"variable": f["variable"], "valor": _cifra(f["valor"]), "efecto": f["efecto"],
+             "multiplicador": "x" + _cifra(f["multiplicador_odds"])}
+            for f in explicacion["factores_principales"]
+        ],
+        "variables_no_mostradas": explicacion["variables_no_mostradas"],
+        "como_leerlo": explicacion["como_leerlo"],
+    }
 
 
 def validar_entrada(state: TriageState) -> dict[str, Any]:
@@ -91,7 +124,7 @@ def datos_nota(state: TriageState) -> dict[str, Any]:
         "provisional": state.get("provisional", False),
         "pedir_datos": state.get("pedir_datos", []),
         "avisos": state.get("avisos", []),
-        "explicacion": state["explicacion"],
+        "explicacion": _explicacion_para_nota(state["explicacion"]),
     }
 
 

@@ -471,3 +471,21 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Código afectado:** `08_agente/evals/runner.py`, `08_agente/evals/servicios.py`, `08_agente/tests/test_eval_runner.py`, `08_agente/tests/conftest.py`, `08_agente/triage/nodes.py` (`datos_nota` pasa a ser pública), `08_agente/triage/guardrails_salida.py` (`niveles_mencionados`).
 
 ---
+
+## AGT-025: La explicación del MCP llega al LLM con los números ya escritos
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-24 | **Estado:** Vigente
+
+**Decisión:** `nodes._explicacion_para_nota` arma la explicación que recibe el LLM: el `resumen` del MCP con los números de tres o más decimales redondeados a dos (`2.3333333333333335` → `2,33`); los factores principales como `{variable, valor, efecto, multiplicador}`, con el valor y el multiplicador escritos por código (`14,67`, `x0,47`; enteros sin decimales); `variables_no_mostradas` y `como_leerlo`. Se dejan afuera `score`, `score_referencia`, `umbral`, `prediccion` y `contribucion_logit`. El guardrail de salida compara contra estos mismos datos, porque `check_note` recibe lo que devuelve `datos_nota`.
+
+**Alternativa descartada:** (1) Ampliar la tolerancia del guardrail a cualquier redondeo de dos decimales. (2) Pedirle al LLM en el prompt que no redondee. (3) Cambiar el MCP para que formatee sus factores.
+
+**Por qué la descartamos:** (1) Arregla el síntoma, pero el LLM seguiría haciendo cuentas, y AGT-019 dice que todo número que la nota cite llega formateado por código. (2) En la corrida, Sonnet obedeció y copió `x2,5153880617885718`: pasa el guardrail pero el vendedor no lo puede leer. (3) El MCP lo usan otros clientes y el alcance del proyecto excluye modificarlo.
+
+**Conclusión:** El LLM copia números, nunca los convierte.
+
+**Lección aprendida:** Los tests con dobles no podían encontrar este defecto, porque el doble devolvía `factores_principales` vacío. Lo encontró la primera corrida real de evals, de solo 3 casos: una eval chica contra el sistema real vale más que muchos tests contra un doble incompleto. El doble ahora acepta factores con la forma real (números con muchos decimales).
+
+**Código afectado:** `08_agente/triage/nodes.py`, `08_agente/tests/test_redactar_nota.py`, `08_agente/tests/fakes.py`.
+
+---

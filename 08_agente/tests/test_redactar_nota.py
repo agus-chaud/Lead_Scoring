@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from tests.fakes import FakeLLM, FakeScoring
 from triage.graph import triage_lead
@@ -25,6 +26,21 @@ async def test_note_writer_gets_level_and_score_already_formatted():
     assert datos["nivel"] == "contactar_ya"
     assert datos["score_porcentaje"] == "85,1%"
     assert llm.models == ["claude-sonnet-5-5"]
+
+
+async def test_every_number_the_note_writer_gets_is_already_formatted():
+    # Shape of a real explain_score factor: raw floats with many decimals.
+    factor = {"variable": "score_perfil", "valor": 14.666666666666666, "contribucion_logit": -0.7505948316,
+              "efecto": "baja", "multiplicador_odds": 0.47212370249371016}
+    llm = FakeLLM()
+
+    await triage_lead(LEAD, scoring=FakeScoring(score=0.9081234, factores=[factor]), llm=llm)
+
+    datos = _datos(llm.prompts[0])
+    assert re.findall(r"\d+[.,]\d{3,}", json.dumps(datos)) == []
+    assert datos["explicacion"]["factores"] == [
+        {"variable": "score_perfil", "valor": "14,67", "efecto": "baja", "multiplicador": "x0,47"}
+    ]
 
 
 async def test_provider_failure_is_retried_and_then_falls_back_to_the_template():
