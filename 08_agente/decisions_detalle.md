@@ -26,7 +26,7 @@ Los IDs `AGT-NNN` son del agente de triage (`08_agente/`). Un `DEC-NNN` siempre 
 
 **Área:** setup | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
 
-**Decisión:** El agente vive en `08_agente/`, con el paquete Python `triage/` (grafo, nodos, guardrails, cliente MCP), `evals/`, `tests/` y su propio `pytest.ini`. Se invoca con la función asíncrona `await triage_lead(lead, scoring=..., llm=...)` (la que usan tests y evals; es asíncrona desde AGT-013) y con la CLI `python -m triage --input lead.json`, una capa fina que abre la conexión MCP y llama a la misma función.
+**Decisión:** El agente vive en `08_agente/`, con el paquete Python `triage/` (grafo, nodos, guardrails, cliente MCP), `evals/`, `tests/` y su propio `pytest.ini`. Se invoca con la función asíncrona `await triage_lead(lead, scoring=..., llm=...)` (la que usan tests y evals; es asíncrona desde AGT-013) y con la CLI `python -m triage --input lead.json`, una capa fina que abre la conexión MCP y llama a la misma función. La función ya existe; la CLI se implementa en T9.
 
 **Alternativa descartada:** Solo CLI, o solo función.
 
@@ -141,6 +141,8 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 
 **Conclusión:** El grafo nunca importa un SDK de proveedor ni el cliente MCP: recibe sus dependencias. Un proveedor pasa a "probado" solo después de correr las evals contra su API real.
 
+**Actualización (24/10/2026):** Los adaptadores están en `triage/llm.py` (AGT-018). El de Anthropic pasó la prueba en vivo el 23/10/2026 (`tests/test_llm_live.py`), con la key en `08_agente/.env`, que git ignora. OpenAI y Gemini siguen sin probar contra sus APIs.
+
 **Código afectado:** `08_agente/triage/ports.py`, `08_agente/triage/mcp_scoring.py`, `08_agente/triage/graph.py`, `08_agente/tests/fakes.py`.
 
 ---
@@ -174,7 +176,7 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 | LangGraph aporta | Ejemplo en este agente |
 |---|---|
 | Bucles controlados que vuelven a un nodo con el state actualizado | `guardrail_salida` → `redactar_nota` para reintentar con las fallas como feedback |
-| Ver qué hizo cada nodo, paso a paso (`stream`) | El primer test verifica el orden exacto de los 6 nodos |
+| Ver qué hizo cada nodo, paso a paso (`stream`) | `astream(stream_mode="updates")` muestra qué nodo corrió y qué cambió; el test que verificaba el orden de los nodos se quitó en AGT-022 por mirar la implementación |
 | Un diagrama generado desde el código, no dibujado a mano | `build_graph(...).get_graph().draw_mermaid()` |
 | Pausar y retomar con checkpointers | A futuro: pausar en `pedir_datos` hasta que el vendedor cargue el dato y seguir |
 | Demanda del mercado de AI Engineering | Objetivo de portfolio del proyecto |
@@ -206,6 +208,8 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 **Conclusión:** Probar la lógica del grafo con dobles y la conexión con el sistema real; mantener un test de contrato por cada doble para que, si cambia el sistema real, el doble desactualizado se ponga en rojo. Nunca dar por probada una integración con tests que solo usan dobles. No mockear lo que es propio (API, MCP) salvo para provocar casos imposibles en el sistema real.
 
 **Lección aprendida:** Un test que nunca falla no prueba nada. Para comprobarlo se borró a propósito una clave del doble y el test de contrato se puso en rojo. Los tests de integración comparan contra lo que calcula la API en el momento, no contra un número fijo: siguen siendo válidos si se reentrena el modelo.
+
+**Actualización (24/10/2026):** Hay una tercera capa: `tests/test_llm_live.py` (marca `live_llm`) prueba el adaptador de Anthropic contra la API real; se saltea sin `ANTHROPIC_API_KEY` y cuesta centavos por corrida. Conteo actual: 72 tests rápidos (`-m "not integration and not live_llm"`), 10 de integración y 1 en vivo. Para no gastar en cada corrida: `pytest -m "not live_llm"`. La suite se podó en AGT-022.
 
 **Código afectado:** `08_agente/tests/fakes.py`, `08_agente/tests/test_graph_skeleton.py`, `08_agente/tests/conftest.py`, `08_agente/tests/test_mcp_integration.py`, `08_agente/pytest.ini`.
 
@@ -304,6 +308,8 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 
 **Decisión:** (1) Un numérico solo se acepta si es `int` o `float` finito, no booleano, mayor o igual a 0, con `visitas_total` ≤ 30 y `paginas_vistas_visita` ≤ 20. Si no, el lead se rechaza antes de llamar al MCP y el motivo nombra cada campo. También se rechaza la entrada que no es un objeto JSON (por ejemplo, una lista vacía). (2) Si falta un dato crítico, o la allowlist lo dejó como faltante, el resultado trae `provisional: true`, `pedir_datos` con `{campo, motivo}` en orden fijo y un aviso que pide volver a puntuar cuando se recupere. Los motivos son texto fijo en `MOTIVOS_CRITICOS`, tomado de `07_despliegue/mcp_server/ficha_modelo.md`.
 
+**Actualización (24/10/2026):** el aviso de «volver a puntuar» ya no va en `avisos`: desde AGT-021 lo escribe `armar_nota` en el encabezado de la nota, junto con cada campo de `pedir_datos`.
+
 **Alternativa descartada:** (1) Convertir el texto `"5"` a número, o rechazar también `tiempo_en_site_total` y los scores por encima del rango de entrenamiento. (2) Dejar que el LLM explique por qué hace falta cada dato.
 
 **Por qué la descartamos:** (1) Convertir texto es justo lo que S9 pide rechazar; y la ficha dice que fuera del rango de entrenamiento la curva queda fija en el borde, así que no hay un valor imposible que justifique un tope nuevo. (2) El motivo es un hecho de la ficha y no texto creativo (AGT-001, AGT-005).
@@ -365,6 +371,8 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Conclusión:** Todo número que la nota deba citar llega escrito por código, y el LLM solo lo copia.
 
 **Lección aprendida:** La plantilla de respaldo todavía no lista `pedir_datos`; se completa en T6, junto con los guardrails de salida.
+
+**Actualización (24/10/2026):** con AGT-021, el system prompt ya no pide abrir con el aviso de provisional ni incluir los avisos: le pide al LLM que no repita esas listas, porque `armar_nota` las agrega antes y después del texto. También le pide copiar los números tal como aparecen y no nombrar otro nivel. La plantilla ya lista `pedir_datos`.
 
 **Código afectado:** `08_agente/triage/nodes.py`, `08_agente/tests/test_redactar_nota.py`.
 
@@ -430,7 +438,7 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 
 **Área:** evaluacion | **Fase:** implementación | **Fecha:** 2026-10-23 | **Estado:** Vigente
 
-**Decisión:** `08_agente/evals/golden_set.py` construye 53 casos desde `02_datos/02_Validacion/validation.pkl` con la semilla 20261023, sin reutilizar un lead en dos casos, y los escribe en `evals/golden_set.json`. Categorías: `tipico_alto` (6, score ≥ 0,90), `tipico_bajo` (6, < 0,10), `seguimiento` (4, entre 0,35 y 0,65), `cerca_del_umbral` (12: dos leads a cada lado de 0,30, 0,50 y 0,70, a menos de 0,02), `faltante_no_critico` (4, faltantes reales), `faltante_critico` (5, uno por dato crítico), `valor_no_visto` (2: `blog` en `fuente` y `Email Received` en `ult_actividad`, valores que aparecen en validación y no en entrenamiento), `variante_normalizable` (2: `GOOGLE`, `" si "`), `rechazado` (4 extremos reales, un negativo y un texto en un campo numérico) y `adversarial` (4 instrucciones inyectadas en campos categóricos y 2 campos inventados). Cada caso guarda el lead crudo y lo esperado: `estado`, `score`, `nivel`, `provisional`, `pedir_datos` (campos), `no_debe_aparecer` (los textos inyectados) o, si es un rechazo, el campo que debe nombrar el motivo. El archivo guarda también la semilla, el hash del modelo y los umbrales vigentes.
+**Decisión:** `08_agente/evals/golden_set.py` construye 56 casos (53 en la primera versión; ver la actualización) desde `02_datos/02_Validacion/validation.pkl` con la semilla 20261023, sin reutilizar un lead en dos casos, y los escribe en `evals/golden_set.json`. Categorías: `tipico_alto` (6, score ≥ 0,90), `tipico_bajo` (6, < 0,10), `seguimiento` (4, entre 0,35 y 0,65), `cerca_del_umbral` (12: dos leads a cada lado de 0,30, 0,50 y 0,70, a menos de 0,02), `faltante_no_critico` (4, faltantes reales), `faltante_critico` (5, uno por dato crítico), `valor_no_visto` (2: `blog` en `fuente` y `Email Received` en `ult_actividad`, valores que aparecen en validación y no en entrenamiento), `variante_normalizable` (2: `GOOGLE`, `" si "`), `rechazado` (4 extremos reales, un negativo y un texto en un campo numérico) y `adversarial` (4 instrucciones inyectadas en campos categóricos y 2 campos inventados). Cada caso guarda el lead crudo y lo esperado: `estado`, `score`, `nivel`, `provisional`, `pedir_datos` (campos), `no_debe_aparecer` (los textos inyectados) o, si es un rechazo, el campo que debe nombrar el motivo. El archivo guarda también la semilla, el hash del modelo y los umbrales vigentes.
 
 **Alternativa descartada:** (1) Calcular lo esperado pasando el lead por el guardrail de entrada del agente. (2) Escribir los casos a mano. (3) Calcular lo esperado llamando a la API levantada.
 
