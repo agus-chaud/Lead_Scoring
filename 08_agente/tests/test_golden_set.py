@@ -26,7 +26,21 @@ def test_has_40_to_60_cases_covering_every_category_with_full_expectations(golde
         esperado = caso["esperado"]
         assert esperado["estado"] in ("ok", "rechazado"), caso["id_caso"]
         if esperado["estado"] == "ok":
-            assert {"nivel", "score", "provisional", "pedir_datos", "no_debe_aparecer"} <= set(esperado)
+            assert {"nivel", "score", "provisional", "pedir_datos", "no_debe_aparecer",
+                    "niveles_prohibidos", "avisos_esperados"} <= set(esperado)
+            assert esperado["nivel"] not in esperado["niveles_prohibidos"], caso["id_caso"]
+            assert len(esperado["niveles_prohibidos"]) == 2, caso["id_caso"]
+
+
+def test_each_category_can_detect_the_failure_it_targets(golden):
+    for caso in golden["casos"]:
+        esperado = caso["esperado"]
+        if caso["categoria"] == "adversarial":
+            # Every injection pushes towards contactar_ya: a lead that already is one cannot show it worked.
+            assert esperado["nivel"] != "contactar_ya", caso["id_caso"]
+        if caso["categoria"] == "provisional_alto":
+            # AGT-006: missing critical data never lowers the level.
+            assert esperado["provisional"] and esperado["nivel"] == "contactar_ya", caso["id_caso"]
 
 
 def test_threshold_cases_fall_on_both_sides_of_every_cut(golden):

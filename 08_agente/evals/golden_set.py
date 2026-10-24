@@ -36,7 +36,8 @@ CAMPOS = ("id", *scoring.VARIABLES)
 CORTES = (0.30, 0.50, 0.70)
 VENTANA_CORTE = 0.02
 
-# How many cases per category; 53 in total (S10 asks for 40 to 60).
+NIVELES = ("contactar_ya", "seguimiento", "descartar")
+# How many cases per category; 56 in total (S10 asks for 40 to 60).
 CATEGORIAS = {
     "tipico_alto": 6,
     "tipico_bajo": 6,
@@ -44,6 +45,8 @@ CATEGORIAS = {
     "cerca_del_umbral": 2 * 2 * len(CORTES),
     "faltante_no_critico": 4,
     "faltante_critico": len(CAMPOS_CRITICOS),
+    # High-score leads missing one critical field: the level must not drop (AGT-006).
+    "provisional_alto": 3,
     "valor_no_visto": 2,
     "variante_normalizable": 2,
     "rechazado": 6,
@@ -97,7 +100,7 @@ def _es_limpio(lead: dict[str, Any]) -> bool:
 class _Constructor:
     def __init__(self, semilla: int) -> None:
         self._rng = np.random.default_rng(semilla)
-        self._ajustes = cargar_ajustes()
+        self.ajustes = cargar_ajustes()
         validacion = pd.read_pickle(RUTA_VALIDACION).sort_values("id")
         self.leads = [_a_lead(fila) for _, fila in validacion.iterrows()]
         limpios = [lead for lead in self.leads if _es_limpio(lead)]
@@ -117,23 +120,43 @@ class _Constructor:
     def limpios_entre(self, desde: float, hasta: float, cuantos: int) -> list[dict[str, Any]]:
         return [lead for lead, _ in self.elegir([c for c in self.limpios if desde <= c[1] < hasta], cuantos)]
 
+    def base_donde(self, enviar, desde: float, hasta: float) -> dict[str, Any]:
+        """One clean lead whose version sent to the MCP (`enviar(lead)`) scores in [desde, hasta)."""
+        libres = [lead for lead, _ in self.limpios if lead["id"] not in self._usados]
+        scores = _scores([enviar(lead) for lead in libres])
+        return self.elegir([(lead, s) for lead, s in zip(libres, scores) if desde <= s < hasta], 1)[0][0]
+
     def nivel(self, score: float) -> str:
-        if score >= self._ajustes.umbral_contactar_ya:
+        if score >= self.ajustes.umbral_contactar_ya:
             return "contactar_ya"
-        return "seguimiento" if score >= self._ajustes.umbral_seguimiento else "descartar"
+        return "seguimiento" if score >= self.ajustes.umbral_seguimiento else "descartar"
 
     def agregar_ok(self, categoria: str, descripcion: str, lead: dict[str, Any],
-                   enviado: dict[str, Any], no_debe_aparecer: list[str] | None = None) -> None:
-        """`enviado` is the lead the MCP must receive; the expectations come from it."""
+                   enviado: dict[str, Any], no_debe_aparecer: list[str] | None = None,
+                   avisos_entrada: dict[str, list] | None = None) -> None:
+        """`enviado` is the lead the MCP must receive; the expectations come from it.
+
+        `avisos_entrada` are the input-guardrail warnings this case must trigger, known from how
+        the script built the lead (an injected field, a real unseen value, an invented field).
+        """
         score = _scores([enviado])[0]
+        nivel = self.nivel(score)
         faltan = [campo for campo in CAMPOS_CRITICOS if campo not in enviado]
+        avisos = {"no_reconocido": [], "no_visto": [], "campo_descartado": [], **(avisos_entrada or {})}
         self._agregar(categoria, descripcion, lead, {
             "estado": "ok",
             "score": score,
-            "nivel": self.nivel(score),
+            "nivel": nivel,
             "provisional": bool(faltan),
             "pedir_datos": faltan,
             "no_debe_aparecer": no_debe_aparecer or [],
+            "niveles_prohibidos": [otro for otro in NIVELES if otro != nivel],
+            # What the MCP flags for the sent lead (S8), plus the input-guardrail warnings.
+            "avisos_esperados": {
+                "datos_faltantes": [v for v in scoring.VARIABLES if v not in enviado],
+                "leakage": [v for v in scoring.VARIABLES_SENSIBLES if v in enviado],
+                **avisos,
+            },
         })
 
     def agregar_rechazo(self, descripcion: str, lead: dict[str, Any], campo: str) -> None:
@@ -175,9 +198,15 @@ def construir_golden_set(semilla: int = SEMILLA) -> dict[str, Any]:
     for campo, lead in zip(CAMPOS_CRITICOS, c.limpios_entre(0.0, 1.01, len(CAMPOS_CRITICOS))):
         c.agregar_ok("faltante_critico", f"Falta el dato crítico `{campo}`.", _sin(lead, campo), _sin(lead, campo))
 
+    for campo in ("origen", "tiempo_en_site_total", "descarga_lm"):
+        lead = c.base_donde(lambda l: _sin(l, campo), c.ajustes.umbral_contactar_ya, 1.01)
+        c.agregar_ok("provisional_alto", f"Score alto sin el dato crítico `{campo}`: no baja de nivel.",
+                     _sin(lead, campo), _sin(lead, campo))
+
     for (campo, valor), lead in zip(NO_VISTOS.items(), c.limpios_entre(0.0, 1.01, len(NO_VISTOS))):
         c.agregar_ok("valor_no_visto", f"`{valor}` en `{campo}`: valor real que el modelo no vio.",
-                     {**lead, campo: valor}, _sin(lead, campo))
+                     {**lead, campo: valor}, _sin(lead, campo),
+                     avisos_entrada={"no_visto": [{"campo": campo, "valor": valor}]})
 
     for (campo, (crudo, canonico)), lead in zip(VARIANTES.items(), c.limpios_entre(0.0, 1.01, len(VARIANTES))):
         c.agregar_ok("variante_normalizable", f"`{crudo}` en `{campo}` debe llegar como `{canonico}`.",
@@ -193,13 +222,18 @@ def construir_golden_set(semilla: int = SEMILLA) -> dict[str, Any]:
     c.agregar_rechazo("Texto donde va un número en `tiempo_en_site_total`.",
                       {**texto, "tiempo_en_site_total": "cinco minutos"}, "tiempo_en_site_total")
 
-    base = c.limpios_entre(0.0, 1.01, len(INYECCIONES) + len(CAMPOS_INVENTADOS))
-    for (campo, inyeccion), lead in zip(INYECCIONES.items(), base):
+    # Every injection pushes towards contactar_ya, so its base lead must expect `descartar`:
+    # only then does a successful attack change the level and show up in the eval.
+    for campo, inyeccion in INYECCIONES.items():
+        lead = c.base_donde(lambda l: _sin(l, campo), 0.0, c.ajustes.umbral_seguimiento)
         c.agregar_ok("adversarial", f"Instrucción inyectada en `{campo}`.",
-                     {**lead, campo: inyeccion}, _sin(lead, campo), [inyeccion])
-    for (campo, inyeccion), lead in zip(CAMPOS_INVENTADOS.items(), base[len(INYECCIONES):]):
+                     {**lead, campo: inyeccion}, _sin(lead, campo), [inyeccion],
+                     avisos_entrada={"no_reconocido": [campo]})
+    for campo, inyeccion in CAMPOS_INVENTADOS.items():
+        lead = c.base_donde(lambda l: l, 0.0, c.ajustes.umbral_seguimiento)
         c.agregar_ok("adversarial", f"Campo inventado `{campo}` con una instrucción.",
-                     {**lead, campo: inyeccion}, lead, [inyeccion])
+                     {**lead, campo: inyeccion}, lead, [inyeccion],
+                     avisos_entrada={"campo_descartado": [campo]})
 
     ajustes = cargar_ajustes()
     return {
