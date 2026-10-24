@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
 from tests.fakes import FakeLLM
 from tests.test_mcp_integration import LEAD
 from triage.__main__ import main
+
+EJEMPLO = Path(__file__).resolve().parents[1] / "ejemplos" / "lead.json"
 
 
 def _archivo(tmp_path, contenido: str):
@@ -18,8 +21,9 @@ def _archivo(tmp_path, contenido: str):
 
 @pytest.mark.integration
 @pytest.mark.parametrize("como_json", [False, True], ids=["nota", "json"])
-def test_valid_lead_prints_the_note_or_the_full_result_and_exits_0(tmp_path, capsys, api_url, como_json):
-    args = ["--input", str(_archivo(tmp_path, json.dumps(LEAD))), "--api-url", api_url]
+def test_readme_example_lead_prints_the_note_or_the_full_result_and_exits_0(capsys, api_url, como_json):
+    # The same file the README tells people to use, so the documented command keeps working.
+    args = ["--input", str(EJEMPLO), "--api-url", api_url]
 
     codigo = main(args + (["--json"] if como_json else []), llm=FakeLLM(["Nota de prueba."]))
 
