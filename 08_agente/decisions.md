@@ -39,6 +39,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 | AGT-025 | despliegue | La explicación del MCP llega al LLM con todos los números ya escritos (`x0,47`, `14,67`) |
 | AGT-026 | despliegue | La nota abre con «Qué hacer» según el nivel, un texto fijo en `umbrales.json` pendiente de aprobación comercial |
 | AGT-027 | despliegue | Nota en lenguaje de vendedor: «Qué hacer / Por qué / Tené en cuenta», nombres simples y avisos traducidos |
+| AGT-028 | despliegue | CLI `python -m triage` sobre `triage_lead`: imprime la nota, sale con 0 solo si hubo nota |
 
 ---
 
@@ -58,7 +59,7 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 
 **AGT-001 — Modelos de LLM por tarea.** La nota la redacta `claude-sonnet-5-5`, el juez de evals es `claude-opus-5-5` y `claude-haiku-5-5` queda solo para comparar en evals; la inyección se detecta sin LLM. **Por qué:** la nota es el producto y su riesgo es citar mal un número; un detector LLM también se puede inyectar. **Regla:** usar LLM solo para redactar; hechos y reglas van en código, y un cambio de modelo se decide con evals.
 
-**AGT-002 — Carpeta e invocación.** El agente vive en `08_agente/` (paquete `triage/`) y se invoca con `await triage_lead(lead, scoring=..., llm=...)` o con `python -m triage`, que llama a la misma función (la CLI se implementa en T9). **Por qué:** tests y evals necesitan una función; la demo necesita una CLI; así hay un solo camino. **Regla:** toda interfaz nueva llama a `triage_lead`, nunca duplica el grafo.
+**AGT-002 — Carpeta e invocación.** El agente vive en `08_agente/` (paquete `triage/`) y se invoca con `await triage_lead(lead, scoring=..., llm=...)` o con `python -m triage`, que llama a la misma función. **Por qué:** tests y evals necesitan una función; la demo necesita una CLI; así hay un solo camino. **Regla:** toda interfaz nueva llama a `triage_lead`, nunca duplica el grafo.
 
 **AGT-003 — Numeración propia.** Las decisiones del agente usan `AGT-NNN` en `08_agente/`; DEC-020 en la raíz las resume. **Por qué:** con dos series `DEC` las citas a DEC-014 serían ambiguas, y la numeración global ya chocó una vez (DEC-019 la tomó el modelo con splines durante el diseño). **Regla:** `DEC` es la raíz, `AGT` es el agente.
 
@@ -109,3 +110,5 @@ Los IDs `AGT-NNN` son del agente. Un `DEC-NNN` siempre remite a las decisiones d
 **AGT-026 — «Qué hacer» por nivel.** La nota abre con una acción fija según el nivel, tomada de `acciones` en `umbrales.json` (por ejemplo, `contactar_ya`: «Llamalo hoy: está entre los leads con más chances de comprar.»), validada al cargar: un texto para cada nivel. **Por qué:** en la primera corrida completa, 15 de 50 notas tuvieron 2 en «accionable» porque no decían qué hacer; la acción es una decisión comercial, no algo que deba improvisar el LLM. **Regla:** los textos de acción los aprueba el equipo comercial y se cambian solo en el archivo, como los umbrales.
 
 **AGT-027 — Lenguaje de vendedor.** La nota tiene siempre tres partes: «Qué hacer» (código, con los datos a pedir si es provisional), «Por qué» (LLM, dos oraciones como máximo) y «Tené en cuenta» (avisos traducidos por código). El LLM recibe los factores con nombres simples («tiempo en el sitio») y su efecto en palabras («multiplica sus chances por 2,52»), sin nombres técnicos; el prompt prohíbe valoraciones propias. El estado y el resultado conservan el texto técnico para auditoría. **Por qué:** el juez marcó jerga («odds», «leakage», «DEC-014», nombres de variables) e interpretaciones sin respaldo; en la corrida corta de 3 casos posterior, claridad 4–5, accionable 5 y fidelidad 4. **Regla:** el vendedor nunca lee un nombre técnico; lo que el LLM no recibe, no lo puede escribir.
+
+**AGT-028 — CLI.** `python -m triage --input lead.json` lee un lead, abre una conexión MCP contra la API (`--api-url`, `SCORING_API_URL` o `http://127.0.0.1:8000`), llama a `triage_lead` e imprime la nota; con `--json` imprime el resultado completo. Sale con 0 si hubo nota y con 1 si el lead se rechazó, el scoring falló o el archivo no se pudo leer, con el motivo en la salida de error. **Por qué:** AGT-002 pide una demo simple apoyada en la misma función, y el código de salida permite usarla desde otro script. **Regla:** la CLI no tiene lógica propia; los tests inyectan un LLM falso en `main` para no pagar un proveedor.

@@ -300,4 +300,18 @@
 
 **Conclusión:** El agente nunca importa el modelo ni recalcula el score: todo dato numérico de la nota sale del MCP. Los umbrales de nivel siguen pendientes de aprobación de negocio (DEC-013); cambiarlos solo en la configuración del agente.
 
+**Actualización (24/10/2026, cierre del agente):** El agente quedó terminado con estas piezas, cada una con su decisión `AGT-NNN`:
+
+| Pieza | Qué hace | Decisiones |
+|---|---|---|
+| Guardrail de entrada | Allowlist en tres capas, numéricos estrictos, campos inventados descartados, datos críticos con `pedir_datos` | AGT-007, AGT-014–016 |
+| Conexión con el modelo | Cliente MCP por stdio, una conexión por corrida, grafo asíncrono | AGT-013 |
+| Decisión | Umbrales y textos de acción en `umbrales.json`, validados al cargar | AGT-004, AGT-017, AGT-026 |
+| Nota | LLM intercambiable (Anthropic probado en vivo; OpenAI y Gemini sin probar), números formateados por código, lenguaje de vendedor | AGT-008, AGT-018, AGT-019, AGT-025, AGT-027 |
+| Guardrail de salida | Sin números, variables ni niveles ajenos; reintento y plantilla de respaldo | AGT-009, AGT-020, AGT-021 |
+| Evaluación | Golden set de 56 casos y runner con checks determinísticos y juez Opus 5.5 | AGT-023, AGT-024 |
+| Uso | Función `triage_lead` y CLI `python -m triage` | AGT-002, AGT-028 |
+
+Primera corrida completa de evals (24/10/2026, antes de AGT-026 y AGT-027): 56/56 casos pasan los checks y ninguna nota cae en la plantilla; el juez dio 4,54 en fidelidad, 3,36 en claridad y 3,14 en «accionable». Para mejorar esos dos últimos se agregaron la acción por nivel y el lenguaje de vendedor; una corrida corta de 3 casos dio claridad 4–5 y accionable 5, y falta la corrida completa que lo confirme. Pendientes: aprobar umbrales y textos de acción con negocio, probar OpenAI y Gemini con sus APIs, y repetir la corrida completa de evals.
+
 **Código afectado:** `08_agente/`.

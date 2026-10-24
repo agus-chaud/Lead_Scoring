@@ -26,7 +26,7 @@ Los IDs `AGT-NNN` son del agente de triage (`08_agente/`). Un `DEC-NNN` siempre 
 
 **Área:** setup | **Fase:** diseño | **Fecha:** 2026-10-23 | **Estado:** Vigente
 
-**Decisión:** El agente vive en `08_agente/`, con el paquete Python `triage/` (grafo, nodos, guardrails, cliente MCP), `evals/`, `tests/` y su propio `pytest.ini`. Se invoca con la función asíncrona `await triage_lead(lead, scoring=..., llm=...)` (la que usan tests y evals; es asíncrona desde AGT-013) y con la CLI `python -m triage --input lead.json`, una capa fina que abre la conexión MCP y llama a la misma función. La función ya existe; la CLI se implementa en T9.
+**Decisión:** El agente vive en `08_agente/`, con el paquete Python `triage/` (grafo, nodos, guardrails, cliente MCP), `evals/`, `tests/` y su propio `pytest.ini`. Se invoca con la función asíncrona `await triage_lead(lead, scoring=..., llm=...)` (la que usan tests y evals; es asíncrona desde AGT-013) y con la CLI `python -m triage --input lead.json`, una capa fina que abre la conexión MCP y llama a la misma función. La CLI se implementó en T9 (AGT-028).
 
 **Alternativa descartada:** Solo CLI, o solo función.
 
@@ -527,5 +527,23 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Lección aprendida:** (1) El cambio rompió dos verificaciones del runner, y las dos se corrigieron. La regla de números y variables marcaba como inventado un campo descartado que nombra el código, así que ahora revisa solo la parte «Por qué». El juez ya no veía los avisos y bajaba la fidelidad, así que ahora recibe también `avisos` y `pedir_datos`. (2) En la corrida corta de 3 casos, el juez dio claridad 4–5, accionable 5 y fidelidad 4 (antes, 3,36, 3,14 y 4,54 de promedio). Lo que sigue marcando: valores de categorías sin traducir (`SMS Sent`), el tiempo en el sitio sin unidad y la omisión del factor que baja las chances.
 
 **Código afectado:** `08_agente/triage/nota_vendedor.py`, `08_agente/triage/nodes.py`, `08_agente/triage/guardrails_salida.py` (`armar_nota` se mudó a `nota_vendedor`), `08_agente/evals/runner.py`, `08_agente/tests/test_output_guardrails.py`, `08_agente/tests/test_redactar_nota.py`, `08_agente/tests/test_graph_skeleton.py`, `08_agente/tests/test_input_guardrails.py`, `08_agente/tests/test_mcp_integration.py`, `08_agente/tests/test_eval_runner.py`.
+
+---
+
+## AGT-028: CLI delgada sobre `triage_lead`
+
+**Área:** despliegue | **Fase:** implementación | **Fecha:** 2026-10-24 | **Estado:** Vigente
+
+**Decisión:** `triage/__main__.py` implementa `python -m triage --input lead.json [--json] [--api-url URL] [--proveedor anthropic|openai|gemini] [--modelo ID]`. Lee el lead del archivo, carga `umbrales.json` (y cambia el modelo de la nota si se pide), abre una sola conexión MCP contra la API indicada y llama a `triage_lead`. Por defecto imprime solo la nota; con `--json`, el resultado completo. Código de salida: 0 si hubo nota (`estado = "ok"`); 1 si el lead se rechazó, el scoring falló o el archivo no existe o no es JSON, con el motivo en la salida de error. La API tiene que estar levantada, como indica el README. `main(argv, llm=...)` acepta un LLM inyectado para los tests.
+
+**Alternativa descartada:** (1) Que la CLI levante la API sola. (2) Un código de salida distinto por cada tipo de falla.
+
+**Por qué la descartamos:** (1) La API es un servicio que se levanta una vez y la CLI lo consume, como cualquier otro cliente del MCP; levantarla en cada ejecución sumaría segundos por lead. Las evals sí la levantan (`evals/servicios.py`) porque corren decenas de casos aislados. (2) Para una demo alcanza con saber si hubo nota; el motivo exacto se imprime.
+
+**Conclusión:** Hay un solo camino de ejecución: tests, evals y CLI pasan por `triage_lead`.
+
+**Lección aprendida:** Una corrida real con el lead de ejemplo del README dio `seguimiento` (33,8%) y una nota con las tres partes de AGT-027.
+
+**Código afectado:** `08_agente/triage/__main__.py`, `08_agente/tests/test_cli.py`.
 
 ---
