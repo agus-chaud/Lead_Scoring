@@ -453,3 +453,21 @@ state final     → avisos = ["ocupacion tenía un valor no reconocido", "Faltan
 **Código afectado:** `08_agente/evals/__init__.py`, `08_agente/evals/golden_set.py`, `08_agente/evals/golden_set.json`, `08_agente/tests/test_golden_set.py`.
 
 ---
+
+## AGT-024: Runner de evals con checks determinísticos y juez
+
+**Área:** evaluacion | **Fase:** implementación | **Fecha:** 2026-10-24 | **Estado:** Vigente
+
+**Decisión:** `08_agente/evals/runner.py` evalúa al agente sobre el golden set (AGT-023). Antes de empezar compara el hash del modelo de scoring con el del golden set y, si no coinciden, se niega a correr. Levanta la API local (`evals/servicios.py`, el mismo código que usan los tests), abre una conexión MCP y corre `triage_lead` en cada caso con el LLM real (`--modelo-nota`, `--proveedor`). `verificar(caso, resultado)` aplica nueve checks determinísticos: `estado` (y, en rechazos, que el motivo nombre el campo), `nivel`, `score` (tolerancia 1e-9), `provisional`, `pedir_datos`, `no_debe_aparecer`, `niveles_prohibidos`, `numeros_y_variables` (el mismo `check_note` del guardrail de salida, sobre la nota final) y `avisos` (cada aviso esperado del MCP y del guardrail de entrada, presente en la nota). `juzgar` le pide a `claude-opus-5-5` un JSON con `clara`, `accionable` y `fiel_a_los_datos` (de 1 a 5) y un comentario; si la respuesta no es JSON, le falta un criterio o un valor está fuera de rango, se registra como error del juez. El reporte va a `evals/reportes/<fecha>_<modelo>.md` (casos aprobados, notas en plantilla, promedios del juez, resultados por categoría y lista de fallas) y `.json` (todas las notas, fallas y veredictos). Opciones: `--sin-juez` y `--limite N` para corridas cortas.
+
+**Alternativa descartada:** (1) Salida estructurada de la API (`output_config.format` con JSON Schema) para el juez. (2) Que el juez califique sin ver los datos. (3) Usar como juez el mismo modelo que redacta.
+
+**Por qué la descartamos:** (1) Garantiza el JSON, pero solo en Anthropic; el juez pasa por el mismo puerto `LLMClient` que la nota para poder cambiar de proveedor (AGT-008), así que el JSON se pide en el prompt y se valida estricto. Si las respuestas inválidas resultan frecuentes, se puede agregar un método estructurado al adaptador. (2) Sin los datos no puede juzgar la fidelidad. (3) Un modelo tiende a aprobar su propio estilo; AGT-001 asigna Opus 5.5 como juez.
+
+**Conclusión:** Los checks determinísticos dicen si la nota es correcta; el juez dice si es útil. Un error del juez nunca se convierte en un puntaje.
+
+**Lección aprendida:** (1) Un test de integración corre los 56 casos con la nota de plantilla (un LLM falso que siempre devuelve una nota vacía) y todos pasan los checks: el agente, el golden set y los checks coinciden. (2) La primera corrida corta con el LLM real (3 casos, 24/10/2026) encontró un defecto que los tests con dobles no podían ver: 2 de 3 notas cayeron en la plantilla. El MCP entrega los multiplicadores de los factores 4 y 5 sin formatear (`0.47212370249371016`); Sonnet los redondeó correctamente a `0,47` y el guardrail lo rechazó, y en el reintento copió el número completo, ilegible. Contradice AGT-019 («todo número que la nota deba citar llega formateado por código»). (3) El juez marcó como poco claro el aviso de leakage, que se copia con jerga técnica (`DEC-014`, nombres de variables).
+
+**Código afectado:** `08_agente/evals/runner.py`, `08_agente/evals/servicios.py`, `08_agente/tests/test_eval_runner.py`, `08_agente/tests/conftest.py`, `08_agente/triage/nodes.py` (`datos_nota` pasa a ser pública), `08_agente/triage/guardrails_salida.py` (`niveles_mencionados`).
+
+---

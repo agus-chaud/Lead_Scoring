@@ -35,6 +35,11 @@ def _numeros(texto: str) -> set[Decimal]:
     return numeros
 
 
+def niveles_mencionados(texto: str) -> list[str]:
+    """Levels a text names, in the fixed order contactar_ya, seguimiento, descartar."""
+    return [nivel for nivel, patron in _NIVELES.items() if patron.search(texto)]
+
+
 def check_note(nota: str, datos: dict[str, Any]) -> list[str]:
     """Return the reasons the note cannot be delivered; empty means it passes."""
     if not nota.strip():
@@ -48,7 +53,7 @@ def check_note(nota: str, datos: dict[str, Any]) -> list[str]:
     variables = sorted(set(_VARIABLE.findall(nota)) - set(_VARIABLE.findall(fuente)))
     if variables:
         fallas.append(f"nombró variables que no están en los datos: {', '.join(variables)}")
-    otros = [nivel for nivel, patron in _NIVELES.items() if nivel != datos["nivel"] and patron.search(nota)]
+    otros = [nivel for nivel in niveles_mencionados(nota) if nivel != datos["nivel"]]
     if otros:
         fallas.append(f"menciona el nivel {', '.join(otros)}, pero el nivel decidido es {datos['nivel']}")
     return fallas

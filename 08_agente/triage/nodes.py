@@ -82,7 +82,7 @@ def decidir(state: TriageState, ajustes: TriageConfig) -> dict[str, Any]:
     return {"nivel": nivel}
 
 
-def _datos_nota(state: TriageState) -> dict[str, Any]:
+def datos_nota(state: TriageState) -> dict[str, Any]:
     """The only facts the note writer gets; the output guardrail checks the note against them."""
     return {
         "nivel": state["nivel"],
@@ -96,7 +96,7 @@ def _datos_nota(state: TriageState) -> dict[str, Any]:
 
 
 async def redactar_nota(state: TriageState, llm: LLMClient, ajustes: TriageConfig) -> dict[str, Any]:
-    prompt = "Datos del lead (JSON):\n" + json.dumps(_datos_nota(state), ensure_ascii=False, indent=2)
+    prompt = "Datos del lead (JSON):\n" + json.dumps(datos_nota(state), ensure_ascii=False, indent=2)
     fallas = state.get("fallas_guardrail", [])
     if fallas:
         prompt += "\n\nTu nota anterior no pasó la revisión por: " + "; ".join(fallas) + ". Corregila."
@@ -113,7 +113,7 @@ def guardrail_salida(state: TriageState) -> dict[str, Any]:
     if state.get("error_llm"):
         fallas = [state["error_llm"]]
     else:
-        fallas = check_note(state["nota"], _datos_nota(state))
+        fallas = check_note(state["nota"], datos_nota(state))
     if fallas:
         return {"fallas_guardrail": fallas}
     nota = armar_nota(state["nota"], state.get("pedir_datos", []), state.get("avisos", []))
