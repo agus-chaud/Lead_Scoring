@@ -2,7 +2,7 @@
 
 Lead Scoring es un sistema para **ordenar leads comerciales según su probabilidad de compra**. Ayuda al equipo comercial a decidir a quién contactar primero.
 
-> Las decisiones técnicas están documentadas en [`decisions.md`](decisions.md) y [`decisions_detalle.md`](decisions_detalle.md).
+> Las decisiones técnicas están documentadas en [`decisions.md`](decisions.md) y [`decisions_detalle.md`](decisions_detalle.md). Las del agente de triage, en [`08_agente/decisions.md`](08_agente/decisions.md).
 
 ## ¿Qué problema resuelve?
 
@@ -14,7 +14,7 @@ Sin un criterio objetivo, todos los leads parecen igual de importantes. Eso hace
 2. **Comportamiento:** considera visitas, páginas vistas, tiempo en el sitio y última actividad.
 3. **Preparación:** trata faltantes, normaliza categorías, controla extremos y transforma las variables.
 4. **Scoring:** el pipeline estima la probabilidad de compra y produce una predicción operativa.
-5. **Acción comercial:** ventas prioriza la cartera según el score; el modelo apoya la decisión, no reemplaza el criterio comercial.
+5. **Acción comercial:** el agente de triage (`08_agente/`) convierte el score en una acción para el vendedor (llamar hoy, sumar al seguimiento o no priorizar) con una nota que explica por qué. El modelo apoya la decisión, no reemplaza el criterio comercial.
 
 ## Impacto de negocio
 
@@ -161,12 +161,32 @@ python -m api.generar_referencia
 
 Tests: `cd 07_despliegue/mcp_server && python -m pytest` (MCP) y `cd 07_despliegue/api && python -m pytest` (API, con el entorno de `api/requirements.txt`; la API necesita además `httpx` para los tests).
 
+## Agente de triage
+
+`08_agente/` agrega un agente en LangGraph que convierte el score en una acción comercial (DEC-020). El código decide cada paso y el LLM solo redacta el «por qué» de la nota. Detalle, decisiones y resultados: [`08_agente/README.md`](08_agente/README.md).
+
+```text
+Qué hacer: Sumalo a la secuencia de emails y revisalo de nuevo en una semana.
+
+Por qué: Este lead tiene una probabilidad de compra de 33,8%, y lo que más pesa es su puntaje de actividad (15), que multiplica sus chances por 3,17, ...
+
+Tené en cuenta:
+- Parte del puntaje se apoya en estos datos: última actividad y ocupación. A veces se cargan después del primer contacto, así que tomalo con cautela.
+```
+
+- **Niveles provisionales** (pendientes de aprobación de negocio, DEC-013): `contactar_ya` si el score es ≥ 0,70, `seguimiento` entre 0,30 y 0,70, `descartar` por debajo de 0,30.
+- **Acceso al modelo:** solo a través del servidor MCP; el agente no importa el modelo ni recalcula el score.
+- **Evals:** 56 de 56 casos del golden set pasan los checks determinísticos; el juez dio 4,54 de 5 en fidelidad.
+
+Con la API levantada, desde `08_agente/`: `python -m triage --input ejemplos/lead.json`.
+
 ## Qué falta para medir impacto real
 
 - Medir conversión, contacto efectivo y tiempo comercial por segmentos de score después de ponerlo operativo.
 - Monitorear drift en variables de entrada, categorías nuevas y distribución de scores.
 - Revisar la calibración y el umbral `0,5` con evidencia de negocio antes de definir reglas comerciales de priorización.
 - Resolver los pendientes técnicos listados en `decisions.md` (DEC-015, defectos de `/predict` con lista vacía y valores negativos, migración a `mcp` 2.x).
+- Aprobar con negocio los umbrales y los textos de acción del agente de triage (`08_agente/decisions.md`, AGT-004 y AGT-026).
 
 ## Organización del proyecto
 
@@ -182,5 +202,6 @@ Tests: `cd 07_despliegue/mcp_server && python -m pytest` (MCP) y `cd 07_desplieg
 - `07_despliegue/tests/`: tests del reentrenamiento, la evaluación y el batch.
 - `07_despliegue/03_evaluar_validacion.py`: evaluación única sobre `validation.pkl`.
 - `07_despliegue/mcp_server/`: servidor MCP que expone la API a clientes como Claude.
+- `08_agente/`: agente de triage en LangGraph: paquete `triage/`, CLI, golden set y evals (`evals/`), tests y decisiones `AGT-NNN`.
 - `requirements.txt`: dependencias fijadas para reproducibilidad.
 - `decisions.md` y `decisions_detalle.md`: registro de decisiones técnicas.

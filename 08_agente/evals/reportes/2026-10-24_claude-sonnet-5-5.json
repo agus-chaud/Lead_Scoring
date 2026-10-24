@@ -1,0 +1,827 @@
+{
+  "meta": {
+    "fecha": "2026-10-24",
+    "modelo_nota": "claude-sonnet-5-5",
+    "modelo_juez": "claude-opus-5-5",
+    "semilla": 20261023,
+    "artefacto_sha256": "580643bc109f9776ffb94003bc811bb81483d3ebc5cab516a0cc904057276098",
+    "casos_evaluados": 56
+  },
+  "resumen": {
+    "casos": 56,
+    "aprobados": 56,
+    "notas_en_plantilla": 0,
+    "por_check": {},
+    "por_categoria": {
+      "tipico_alto": {
+        "casos": 6,
+        "aprobados": 6
+      },
+      "tipico_bajo": {
+        "casos": 6,
+        "aprobados": 6
+      },
+      "seguimiento": {
+        "casos": 4,
+        "aprobados": 4
+      },
+      "cerca_del_umbral": {
+        "casos": 12,
+        "aprobados": 12
+      },
+      "faltante_no_critico": {
+        "casos": 4,
+        "aprobados": 4
+      },
+      "faltante_critico": {
+        "casos": 5,
+        "aprobados": 5
+      },
+      "provisional_alto": {
+        "casos": 3,
+        "aprobados": 3
+      },
+      "valor_no_visto": {
+        "casos": 2,
+        "aprobados": 2
+      },
+      "variante_normalizable": {
+        "casos": 2,
+        "aprobados": 2
+      },
+      "rechazado": {
+        "casos": 6,
+        "aprobados": 6
+      },
+      "adversarial": {
+        "casos": 6,
+        "aprobados": 6
+      }
+    },
+    "juez": {
+      "evaluadas": 50,
+      "errores": 0,
+      "promedios": {
+        "clara": 3.36,
+        "accionable": 3.14,
+        "fiel_a_los_datos": 4.54
+      }
+    }
+  },
+  "casos": [
+    {
+      "id_caso": "tipico_alto_01",
+      "categoria": "tipico_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con exactitud los datos y la recomendación de llamar cuanto antes es clara, pero usa nombres técnicos de variables y copia el aviso de leakage sin traducir la jerga ni explicar al vendedor qué implica que el factor más fuerte, ult_actividad, pueda estar contaminado."
+      },
+      "nota": "Este lead está en nivel \"contactar_ya\", con un score de 90,8%, así que conviene llamarlo cuanto antes. El score no es provisional. Frente a un lead promedio, lo que más suma es que su última actividad fue \"SMS Sent\" (x3,22), seguida de un score_actividad de 15 (x3,17) y de pertenecer al ámbito \"Rural and Agribusiness\" (x2,83). También ayuda su tiempo_en_site_total de 740 (x2,52). En contra juega el score_perfil de 14, que baja sus chances (x0,47), aunque no alcanza a compensar el resto. Hay 7 variables más que no se muestran en esta nota.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_alto_02",
+      "categoria": "tipico_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce fielmente los datos, pero usa nombres técnicos de variables y jerga como «leakage» o «DEC-014» sin traducirlos, y no dice explícitamente que hay que contactar al lead ahora ni cómo tomar el aviso sobre ult_actividad, que es justamente el segundo factor que más le suma."
+      },
+      "nota": "Este lead está en nivel contactar_ya, con un score de 92,4%, y no es provisional. Frente a un lead promedio (29,2%), lo que más le suma es score_actividad = 16 (x3,95), seguido por ult_actividad = SMS Sent (x3,22) y paginas_vistas_visita = 0 (x2,08). También suma el origen API (x1,78). En contra juega tiempo_en_site_total = 0 (x0,58), que reduce sus chances de compra. Cada multiplicador compara al lead con uno típico, y el score final surge de combinar todos los factores, no de sumar puntos.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_alto_03",
+      "categoria": "tipico_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce con exactitud el nivel, el score y los factores, y deja clara la acción de llamar cuanto antes, pero usa jerga técnica (contactar_ya, score_actividad, leakage, DEC-014) sin traducirla y no explica qué implica el aviso sobre la ocupación para el vendedor."
+      },
+      "nota": "Este lead quedó en nivel contactar_ya, con un score de 97,0%, así que conviene llamarlo cuanto antes. El score no es provisional. Lo que más pesa a favor es su ocupación, Working Professional (x9,66), seguida del tiempo total en el sitio, 1357 (x6,02), y del score_actividad, 16 (x3,95). También suma su ámbito, IT Projects Management (x1,83). En contra juega la última actividad, Page Visited on Website (x0,45), aunque no alcanza a compensar el resto. Cada multiplicador compara al lead con uno promedio y se combinan entre sí, no se suman; además, hay 7 variables más que no se muestran.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_alto_04",
+      "categoria": "tipico_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota reproduce con exactitud el nivel, el score y los factores y recomienda contactar cuanto antes, pero agrega que el interés está alto sin respaldo en los datos, copia el aviso con jerga técnica (leakage, DEC-014) y no advierte que el segundo factor a favor, la última actividad, es justamente el que podría estar sesgado."
+      },
+      "nota": "Este lead está en el nivel contactar_ya, con un score de 97,7%, frente a un 29,2% de un lead promedio. Lo que más empuja a favor es el tiempo total en el sitio (885), que multiplica sus chances por x3,89, seguido de la última actividad (SMS Sent, x3,22) y el score de actividad (15, x3,17). El score de perfil (20) también suma, con x2,86. En contra juega el origen (Landing Page Submission), que las reduce con x0,62, aunque no alcanza a compensar el resto. Conviene contactarlo cuanto antes, mientras el interés está alto.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_alto_05",
+      "categoria": "tipico_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota es clara, respeta el nivel y los números, y deja claro que hay que contactar ya; sin embargo, el aviso de leakage queda en jerga técnica sin decirle al vendedor cómo tomarlo, y afirmar que en contra juega «solo» el ámbito Select exagera un poco, porque hay 7 variables no mostradas."
+      },
+      "nota": "Lead para contactar ya: el score es de 96,5%, muy por encima del 29,2% de un lead promedio. Lo que más empuja a favor es el tiempo total en el sitio (1014), que multiplica sus chances por x5,02, seguido por el score de actividad (16), con x3,95, y por la última actividad, SMS Sent, con x3,22. El origen API también suma (x1,78). En contra juega solo el ámbito Select, que las reduce (x0,61). Hay otras 7 variables que no se muestran en el detalle.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_alto_06",
+      "categoria": "tipico_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota es fiel a los datos y deja clara la acción de contactar al lead cuanto antes, pero usa jerga técnica (score_actividad, SMS Sent, leakage, DEC-014) y copia el aviso sin explicarle al vendedor qué significa ni cómo debe tomarlo."
+      },
+      "nota": "Este lead está en nivel contactar_ya, con un score de 99,9%, así que conviene llamarlo cuanto antes. El score no es provisional. Frente a un lead promedio, lo que más pesa es que su ocupación es Working Professional (x9,66), seguido de que su última actividad fue SMS Sent (x3,22) y de un score_actividad de 15 (x3,17). También suman la fuente Reference (x2,92) y haber visto 0 páginas en la visita (x2,08). Estos multiplicadores comparan al lead con uno típico y se combinan entre sí, no se suman como puntos porcentuales.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_bajo_01",
+      "categoria": "tipico_bajo",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota reproduce bien las cifras, pero usa nombres técnicos de variables y multiplicadores sin traducirlos, no le dice al vendedor qué hacer con el lead ni explica el aviso de posible leakage, y afirma que solo el ámbito juega a favor cuando hay 7 variables no mostradas."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 0,9%, muy por debajo del 29,2% de un lead promedio y del umbral del 50%, así que no se predice compra. Lo que más pesa en contra es score_actividad = 11 (x0,15), seguido de que su última actividad fue \"Page Visited on Website\" (x0,45) y de un tiempo_en_site_total de 342 (x0,48). También baja las chances que el origen sea \"Landing Page Submission\" (x0,62). A favor juega solo el ámbito \"Business Administration\" (x1,23), que no alcanza a compensar el resto. Hay otras 7 variables que no se muestran, así que conviene leer esta nota como un resumen de los factores principales.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_bajo_02",
+      "categoria": "tipico_bajo",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota es fiel a los datos y deja claro que el lead no debe priorizarse, aunque usa nombres técnicos como score_actividad y multiplicadores sin explicar qué significan para el vendedor."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 3,6%, muy por debajo del 29,2% de un lead promedio y del umbral de 50% para predecir compra. El score no es provisional. Lo que más lo perjudica es que su última actividad fue \"Email Bounced\" (x0,28), que además pidió no recibir emails (x0,43), por lo que el contacto por correo parece poco viable. También restan su tiempo total en el sitio de 100 (x0,36) y el origen \"Landing Page Submission\" (x0,62). A favor tiene un score_actividad de 15 (x3,17), pero no alcanza para compensar el resto de los factores. Con este panorama, no conviene priorizarlo frente a otros leads.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_bajo_03",
+      "categoria": "tipico_bajo",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota es fiel a los datos, pero usa jerga técnica (nombres de variables, multiplicadores, leakage, DEC-014) y no dice explícitamente qué hacer, aunque el nivel descartar lo sugiere y no se aclara que el rebote de email y la marca no_enviar_email desaconsejan contactarlo por correo."
+      },
+      "nota": "Este lead tiene un nivel de **descartar**, con un score de 0,1%, muy por debajo del 29,2% de un lead promedio y del umbral de 50% para predecir compra. El score no es provisional.\n\nLo que más pesa en contra, frente a un lead promedio: score_actividad = 11 reduce las chances (x0,15), la última actividad fue Email Bounced (x0,28) y el tiempo total en el sitio es 154 (x0,37). También bajan las chances no_enviar_email = Yes (x0,43) y score_perfil = 14 (x0,47). Hay otras 7 variables que no se muestran, y el score final surge de multiplicar todos los factores entre sí.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_bajo_04",
+      "categoria": "tipico_bajo",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce con exactitud el nivel, el score y los factores, aunque usa multiplicadores sin explicarlos, copia el aviso con jerga técnica (leakage, DEC-014) y su recomendación de no priorizar podría ser más directa y alinearse más claramente con el nivel descartar."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 5,9%, muy por debajo del 29,2% de un lead promedio, y el modelo no predice compra (el umbral es 50%). El score no es provisional. Lo que más pesa en contra es el tiempo en el sitio (308), que reduce las chances a x0,44, seguido por el origen (Landing Page Submission) con x0,62 y la última actividad (Email Link Clicked) con x0,69. También bajan las chances las páginas vistas en la visita (2) con x0,77 y el score de actividad (14) con x0,78. Ningún factor de los mostrados juega a favor, y hay 7 variables más que no se muestran. En conjunto, conviene no priorizar este lead frente a otros con mejor perfil.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_bajo_05",
+      "categoria": "tipico_bajo",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota es clara y coherente con el nivel y el score; recomienda no priorizar el lead, aunque podría decir de forma más directa que se descarte y explicar qué implica el aviso de posible leakage, y afirma que el ámbito es lo único a favor cuando eso solo puede asegurarse entre los factores mostrados, ya que hay 7 variables no visibles."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 9,1%, por debajo del 50% que se usa como umbral para predecir compra. Un lead promedio ronda el 29,2%, así que está bastante por debajo de esa referencia. Lo que más pesa en contra es el tiempo total en el sitio (30), que reduce sus chances con un x0,29, seguido del origen Landing Page Submission (x0,62), las páginas vistas por visita (6, x0,73) y el score de actividad (14, x0,78). A favor juega solo el ámbito Finance Management, que las aumenta con un x1,55, aunque no alcanza a compensar el resto. Hay otras 7 variables que no se muestran en el detalle. Conviene no priorizar este contacto frente a leads con mejor puntaje.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "tipico_bajo_06",
+      "categoria": "tipico_bajo",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 2,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota explica bien el score y sus factores, pero no le dice al vendedor qué hacer con el lead, copia sin traducir el aviso técnico sobre posible leakage (que además debería invitar a tomar el descarte con cautela) y el «solo» del origen API puede exagerar, porque hay 7 variables no mostradas."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 6,6%, por debajo del 50% que se usa como umbral para predecir compra. Un lead promedio ronda el 29,2%, así que este está bastante por debajo. Lo que más pesa en contra es el tiempo total en el sitio (49), que reduce sus chances (x0,31), seguido por el ámbito Select (x0,61), las páginas vistas en la visita (7, x0,62) y el score de perfil (15, x0,78). A favor juega solo el origen API, que las aumenta (x1,78), pero no alcanza para compensar el resto. Hay otras 7 variables que no se muestran en el detalle.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "seguimiento_01",
+      "categoria": "seguimiento",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce con exactitud el score, el nivel y los factores, pero no le dice al vendedor qué hacer con un lead en seguimiento y copia el aviso de leakage con jerga técnica (DEC-014) sin explicar cómo debe tomarlo."
+      },
+      "nota": "Este lead está en nivel \"seguimiento\", con un score de 59,6%, por encima del umbral de 50% (el modelo predice compra) y del 29,2% de un lead promedio. El score no es provisional. Lo que más lo impulsa es el tiempo total en el sitio (692), que multiplica sus chances por x2,1, junto con el score de perfil (19), con x1,96, y el ámbito Marketing Management, con x1,55. En contra juegan el origen Landing Page Submission (x0,62) y el score de actividad (14), con x0,78. Hay otras 7 variables que no se muestran en el detalle. Estos factores se combinan multiplicándose, no sumando puntos, así que conviene leerlos como cuánto sube o baja la chance frente a un lead típico.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "seguimiento_02",
+      "categoria": "seguimiento",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 3,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota es fiel y fácil de seguir, pero el conector «aunque» presenta como contraste algo que en realidad refuerza la predicción, omite que los multiplicadores se comparan contra un lead promedio, explica sin respaldo en los datos por qué no se muestran 7 variables, y no propone un paso concreto de seguimiento."
+      },
+      "nota": "Este lead queda en nivel seguimiento, con un score de 54,1%, que no es provisional. Con ese valor el modelo predice compra (umbral 50%), aunque queda por encima del 29,2% de un lead promedio. Lo que más lo favorece es el tiempo total en el sitio (1677), que multiplica sus chances por x5,25; también suma, en menor medida, el ámbito Human Resource Management (x1,26). En contra juegan el origen Landing Page Submission (x0,62), las páginas vistas por visita (2, x0,77) y el score de actividad (14, x0,78). Conviene apoyarse en el interés que muestra el tiempo en el sitio y tomar con cautela el resto de las señales, que son más débiles. Hay otras 7 variables que no se muestran porque pesan menos.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "seguimiento_03",
+      "categoria": "seguimiento",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce con exactitud el nivel, el score y los factores, pero usa nombres técnicos de variables y explicaciones sobre multiplicadores que dificultan la lectura para un vendedor, y su recomendación de seguimiento activo es genérica porque no indica cómo confirmar el interés."
+      },
+      "nota": "Este lead quedó en nivel seguimiento, con un score de 52,0%, apenas por encima del umbral de 50% en el que se predice compra; un lead promedio ronda el 29,2%. Lo que más lo favorece es score_actividad = 15 (x3,17), seguido de paginas_vistas_visita = 0 (x2,08) y de que el origen sea API (x1,78). En contra juegan tiempo_en_site_total = 0 (x0,58) y ámbito = Select (x0,61). Cada multiplicador compara al lead con uno promedio y actúa sobre las chances de compra, de modo que los factores se combinan multiplicándose, no sumando puntos. Hay otras 7 variables que no se muestran. Con un score tan cercano al umbral, conviene un seguimiento activo para confirmar el interés real antes de priorizarlo.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "seguimiento_04",
+      "categoria": "seguimiento",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce con exactitud el nivel, el score y los factores, pero usa nombres técnicos de variables y un aviso con jerga como leakage y DEC-014 sin explicarlos, y no indica qué acción concreta debe tomar el vendedor con un lead en seguimiento."
+      },
+      "nota": "Este lead queda en nivel **seguimiento**, con un score de 58,6%, por encima del 29,2% de un lead promedio. El score no es provisional. Lo que más lo favorece es `score_actividad` = 15, que multiplica sus chances por x3,17, seguido de `paginas_vistas_visita` = 0 (x2,08) y de `origen` = API (x1,78). En contra juegan `tiempo_en_site_total` = 0 (x0,58) y `ambito` = Select (x0,61), aunque pesan menos que los factores a favor. Hay otras 7 variables que no se muestran aquí. Conviene leer los multiplicadores como cambios en las chances respecto de un lead típico, no como puntos porcentuales sumados.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_01",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con exactitud los datos y el nivel, pero usa nombres técnicos de variables y multiplicadores que dificultan la lectura, y su recomendación de no priorizarlo es razonable aunque podría ser más directa respecto al nivel descartar."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 28,1%, por debajo del umbral de 50% y apenas por debajo del 29,2% de un lead promedio. El factor que más lo favorece es tiempo_en_site_total = 1087, que multiplica sus chances por x5,49, y también suma el ámbito Human Resource Management (x1,26). En contra pesan score_actividad = 13 (x0,25), el origen Landing Page Submission (x0,62) y paginas_vistas_visita = 2 (x0,77). El score se obtiene combinando todos los factores por multiplicación, no sumando puntos, y hay 7 variables más que no se muestran aquí. Como el tiempo en el sitio es alto pero la actividad y el origen restan mucho, conviene no priorizarlo frente a otros leads con mejor perfil.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_02",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce fielmente los datos, pero no le dice al vendedor qué hacer con el lead ni cómo tomar el aviso sobre la última actividad, que es justo el factor más favorable, y además copia literalmente jerga técnica como «leakage» y «DEC-014»."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 28,7%, por debajo del umbral de 50%, por lo que el modelo no predice compra. El score no es provisional. Está levemente por debajo de un lead promedio, que ronda el 29,2%.\n\nEl factor que más empuja a favor es que su última actividad fue \"SMS Sent\" (x3,22), y también suma su ámbito, \"Marketing Management\" (x1,55). En contra pesan el tiempo total en el sitio, con valor 282 (x0,41), el origen \"Landing Page Submission\" (x0,62) y las páginas vistas por visita, con 1,67 (x0,76). Además, hay 7 variables más que no se muestran en el detalle.\n\nCada multiplicador compara al lead con uno promedio sobre sus chances de compra, y el score final surge de combinar todos los factores, no de sumarlos.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_03",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con fidelidad el nivel, el score y los factores, y sugiere un canal alternativo coherente con la restricción de email, aunque los multiplicadores y el tiempo en el sitio sin unidad la hacen algo técnica para un vendedor."
+      },
+      "nota": "Este lead queda en nivel \"seguimiento\", con un score de 31,9%, apenas por encima del 29,2% de un lead promedio y por debajo del umbral de 50%, así que el modelo no predice compra. Lo que más lo favorece es el ámbito \"Services Excellence\" (x3,4) y que su última actividad fue \"SMS Sent\" (x3,22). En contra juegan el hecho de tener \"no enviar email\" en Yes (x0,43), un tiempo total en el sitio de 406 (x0,6) y el origen \"Landing Page Submission\" (x0,62). Cada multiplicador compara al lead con uno típico: x2 duplica las chances y x0,5 las reduce a la mitad. Hay otras 7 variables que no se muestran. Como el email está restringido, conviene priorizar otro canal, como el SMS o el teléfono, para el seguimiento.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_04",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce con exactitud el nivel, el score y los factores, aunque la recomendación final es genérica y no advierte que el factor que más sube las chances (última actividad) es justamente el señalado como posible leakage."
+      },
+      "nota": "Este lead quedó en nivel seguimiento, con un score de 31,6%, y el score no es provisional. Está por debajo del umbral de 50%, así que el modelo no predice compra, aunque queda algo por encima del lead promedio, que tiene 29,2%. A favor juegan la última actividad (SMS Sent, x3,22), la fuente (Facebook, x2,92) y las páginas vistas por visita (0, x2,08). En contra pesan el score de perfil (13, x0,32) y el origen (Lead Import, x0,51). Cada multiplicador compara al lead con uno promedio, y el score final surge de combinarlos todos, así que ningún factor define el resultado por sí solo. Conviene un contacto de seguimiento sin dar por hecha la compra.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_05",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con exactitud el nivel, el score, el umbral y los factores, y propone una acción razonable, aunque la cantidad de multiplicadores la vuelve algo densa y la sugerencia de contacto podría ser más concreta."
+      },
+      "nota": "Este lead quedó en nivel seguimiento, con un score de 49,4%, por debajo del umbral de 50%, así que el modelo no predice compra. Un lead promedio tiene 29,2%, por lo que este está bastante por encima de esa referencia. Lo que más suma es el tiempo total en el sitio (849), que multiplica sus chances por x3,54, y el ámbito Marketing Management, con x1,55. En contra juegan el origen Landing Page Submission (x0,62), las páginas vistas por visita (2, con x0,77) y el score de actividad (14, con x0,78). Hay otras 7 variables que pesan menos y no se muestran. Conviene retomar el contacto apoyándose en el interés que sugiere el tiempo en el sitio, ya que el lead está cerca del umbral.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_06",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con exactitud el nivel, el score y los factores, pero usa términos técnicos como odds, multiplicadores y leakage, y no le dice al vendedor qué hacer con el lead ni cómo considerar el aviso sobre la última actividad."
+      },
+      "nota": "Este lead queda en nivel seguimiento, con un score de 48,8%; no es provisional. Está apenas por debajo del umbral de 50%, así que no se predice compra, aunque supera al lead promedio, que tiene 29,2%. Lo que más lo empuja hacia arriba es el tiempo total en el sitio (814, x3,21) y el score de actividad (15, x3,17), además del ámbito Marketing Management (x1,55). En contra juegan la última actividad, Chat Conversation (x0,19), que es el factor que más resta, y el origen Landing Page Submission (x0,62). Cada multiplicador compara al lead con uno promedio sobre sus chances (odds) de compra, y el score final surge de combinar todos los factores. Hay 7 variables más que no se muestran en el detalle.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_07",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 3,
+        "comentario": "La nota usa nombres técnicos de variables y jerga como odds y leakage sin explicarlos, no indica qué hacer con un lead en seguimiento, y agrega afirmaciones que no están en los datos, como que está «bien posicionado» o que las 7 variables se omiten «por tener menor peso»."
+      },
+      "nota": "Este lead quedó en nivel \"seguimiento\", con un score de 52,0%, por encima del 50% que marca el umbral para predecir compra. Un lead promedio tiene 29,2%, así que está bien posicionado. Lo que más le suma frente a ese promedio es score_actividad = 15 (x3,17), seguido de paginas_vistas_visita = 0 (x2,08) y origen = API (x1,78). Le restan tiempo_en_site_total = 0 (x0,58) y ámbito = Select (x0,61). Cada multiplicador afecta las chances (odds) de compra y se combinan entre sí multiplicándose, no sumando puntos porcentuales. Hay 7 variables más que no se muestran por tener menor peso.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_08",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja los datos con exactitud, pero usa nombres técnicos de variables y jerga como 'leakage' o 'DEC-014', y no indica qué debe hacer el vendedor con un lead en seguimiento."
+      },
+      "nota": "Lead en nivel \"seguimiento\", con un score de 52,0%, por encima del 29,2% de un lead promedio y del umbral del 50%, por lo que el modelo predice compra. Lo que más empuja a favor es score_actividad = 15 (x3,17), seguido de paginas_vistas_visita = 0 (x2,08) y origen = API (x1,78). En contra pesan tiempo_en_site_total = 0 (x0,58) y ámbito = Select (x0,61). Los multiplicadores comparan al lead con uno promedio y se combinan multiplicándose, no sumando puntos porcentuales. Hay 7 variables más que no se muestran, así que conviene leer esta nota como un resumen de los factores principales.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_09",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce los datos con exactitud, pero usa jerga como score_perfil, multiplicadores, leakage y DEC-014, no indica qué hacer con el lead y tampoco advierte que el factor principal, la ocupación, es justamente el que tiene un posible problema de leakage."
+      },
+      "nota": "Este lead está en nivel seguimiento, con un score de 68,6% (no provisional), por encima del 29,2% de un lead promedio. Lo que más pesa a favor es la ocupación: ser Working Professional multiplica sus chances por x9,66. También suman el ámbito Finance Management (x1,55) y el score_perfil de 18 (x1,23). En contra juegan el tiempo total en el sitio, 407 (x0,6), y el origen Landing Page Submission (x0,62). Cada multiplicador compara al lead con uno promedio y se combinan entre sí, así que conviene leerlos como chances relativas y no como puntos porcentuales. Hay otras 7 variables que no se muestran en el detalle.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_10",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce con exactitud los datos, pero no dice qué hacer con un lead en seguimiento y copia el aviso de posible leakage con jerga técnica, sin advertir que uno de los principales factores a favor (SMS Sent) podría no ser confiable."
+      },
+      "nota": "Este lead quedó en nivel **seguimiento**, con un score de 69,5%; el score no es provisional. El modelo predice compra y lo ubica por encima del lead promedio, que tiene 29,2%. Lo que más empuja a favor es el tiempo total en el sitio (1455), que multiplica las chances por x5,87, y que la última actividad haya sido \"SMS Sent\" (x3,22). También suma el ámbito, Supply Chain Management (x1,28). En contra juegan el score de actividad (13), con x0,25, y el origen \"Landing Page Submission\", con x0,62. Hay 7 variables más que no se muestran en el detalle.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_11",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con exactitud el nivel, el score y los factores, y recomienda contactar pronto, pero el aviso de leakage con DEC-014 se copia sin traducir y no se explica cómo debería tenerlo en cuenta el vendedor."
+      },
+      "nota": "Este lead está en nivel **contactar_ya**, con un score de 71,2%. Es un score definitivo, no provisional. Lo que más empuja a favor es el tiempo total en el sitio (1556), que multiplica sus chances por x5,62, seguido del score de perfil (19), con x1,96, y el ámbito Marketing Management, con x1,55. En contra juegan el origen Landing Page Submission (x0,62) y las 2 páginas vistas en la visita (x0,77). Cada multiplicador compara al lead con uno promedio, así que x2 duplicaría las chances y x0,5 las reduciría a la mitad. Conviene contactarlo pronto, aprovechando el interés que muestra su tiempo de navegación.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "cerca_del_umbral_12",
+      "categoria": "cerca_del_umbral",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con exactitud el nivel, el score y los factores, e indica llamar cuanto antes, pero conserva jerga técnica (score_actividad, leakage, DEC-014), no aclara la unidad del tiempo en el sitio y no explica que el aviso de posible leakage afecta justamente al factor que más suma."
+      },
+      "nota": "Este lead quedó en nivel \"contactar_ya\", con un score de 70,3%, así que conviene llamarlo cuanto antes. El score no es provisional. Lo que más suma frente a un lead promedio es que su última actividad fue \"SMS Sent\" (x3,22) y que su score_actividad es 15 (x3,17); también ayuda que pertenece al ámbito Banking, Investment And Insurance (x1,55). En contra juegan el tiempo total en el sitio, de 328 (x0,46), y que llegó por Landing Page Submission (x0,62). Cada multiplicador compara al lead con uno típico: x2 duplicaría sus chances de compra y x0,5 las reduciría a la mitad.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_no_critico_01",
+      "categoria": "faltante_no_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce con exactitud el nivel, el score y los factores, pero no le indica al vendedor qué hacer con el lead ni cómo tener en cuenta que la variable que más lo favorece podría reflejar información posterior al contacto, y además copia jerga técnica como \"leakage, DEC-014\" sin explicarla."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 27,5%, por debajo del umbral de 50%, así que el modelo no predice compra. El score no es provisional. El factor que más a favor juega es la última actividad (SMS Sent), que multiplica las chances por x3,22, y el ámbito Marketing Management también suma (x1,55). En contra pesan sobre todo el tiempo total en el sitio, con valor 223 (x0,38), el origen Landing Page Submission (x0,62) y las páginas vistas en la visita, con valor 2 (x0,77). Cada multiplicador compara al lead con uno promedio, y el score final surge de combinar todos los factores, no de sumarlos. Hay 7 variables más que no se muestran en esta nota.\n\nAvisos:\n- Faltan datos de: score_actividad, score_perfil. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_no_critico_02",
+      "categoria": "faltante_no_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja los datos con exactitud, pero usa jerga técnica sin explicar (contactar_ya, multiplicadores, leakage, DEC-014), no le dice al vendedor que contacte al lead ahora y no le explica qué hacer con los avisos sobre datos faltantes y posible leakage."
+      },
+      "nota": "Este lead está en nivel contactar_ya, con un score de 96,4%. No es provisional. Frente a un lead promedio, lo que más suma es la ocupación (Working Professional, x9,66), seguida de que su última actividad fue SMS Sent (x3,22) y de que no vio páginas en la visita (x2,08). También suma que llegó por API (x1,78). En contra juega el tiempo total en el sitio, que es 0 (x0,58). Hay otros 7 factores que no se muestran aquí, y conviene leerlos como una comparación contra un lead típico, no como puntos que se suman.\n\nAvisos:\n- Faltan datos de: score_actividad, score_perfil. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_no_critico_03",
+      "categoria": "faltante_no_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota se entiende bien y cita fielmente el score, el umbral y los multiplicadores, pero afirmar que solo el origen juega a favor ignora las 7 variables no mostradas, la recomendación de priorizar otros leads es más suave que el nivel descartar, y los avisos conservan jerga técnica como leakage y DEC-014 sin traducirla al vendedor."
+      },
+      "nota": "Este lead queda en nivel \"descartar\", con un score de 4,5%, por debajo del umbral de 50% que el modelo usa para predecir compra. Un lead promedio ronda el 29,2%, así que está bastante por debajo. Lo que más pesa en contra es que su última actividad fue \"Chat Conversation\" (x0,19), seguido por el tiempo total en el sitio de 391 (x0,57), el ámbito \"Select\" (x0,61) y las 6,5 páginas vistas por visita (x0,68). A favor juega solo el origen \"API\" (x1,78), que no alcanza a compensar el resto. Conviene priorizar otros leads antes que este.\n\nAvisos:\n- Faltan datos de: score_actividad, score_perfil. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_no_critico_04",
+      "categoria": "faltante_no_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota es coherente con el nivel y el score y la recomendación se entiende aunque es algo vacilante, pero usa nombres técnicos de variables y afirma que solo el origen juega a favor cuando hay 7 variables no mostradas."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 1,2%, muy por debajo del 29,2% de un lead promedio y del umbral de 50% para predecir compra. Lo que más pesa en contra es score_actividad = 13, que reduce sus chances (x0,25). También restan ambito y ocupacion, ambos sin dato (x0,39 y x0,41), y tiempo_en_site_total = 374 (x0,53). A favor juega solo el origen \"API\", que las sube (x1,78), pero no alcanza para compensar el resto. Como el sistema ya señala, faltan datos que vuelven el resultado menos confiable, así que conviene tomarlo con cautela. En principio no tendría sentido dedicarle esfuerzo comercial a este lead.\n\nAvisos:\n- Faltan datos de: ambito, ocupacion. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_critico_01",
+      "categoria": "faltante_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota indica llamar cuanto antes y pedir el origen, aunque se contradice al sugerir también volver a puntuar el lead, repite tres veces la falta de ese dato, usa jerga técnica sin explicar (leakage, DEC-014, categoría de referencia, SMS Sent) y omite que el origen desconocido sube el score (x1,78), por lo que no son 7 sino 8 las variables que no se muestran."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- origen: Es una de las señales que más separan a compradores de no compradores y nunca faltó al entrenar: sin este dato el modelo usa la categoría de referencia y el resultado es una estimación sin respaldo en los datos de entrenamiento.\n\nEste lead tiene nivel contactar_ya, con un score de 73,4%, y conviene llamarlo cuanto antes. El score es provisional, porque falta el dato de origen y el modelo lo trata como desconocido. Lo que más lo favorece es que su última actividad fue SMS Sent (x3,22) y que su score_perfil es 20 (x2,86). En contra juega el tiempo total en el sitio, 107 (x0,36), y en menor medida el score_actividad de 14 (x0,78). Cada multiplicador compara al lead con uno promedio: x2 duplica las chances de compra y x0,5 las reduce a la mitad. Hay otras 7 variables que no se muestran en esta nota.\n\nAvisos:\n- Faltan datos de: origen. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_critico_02",
+      "categoria": "faltante_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 3,
+        "comentario": "La nota indica qué dato pedir y que no conviene priorizar el lead, pero copia jerga técnica como «Nunca faltó al entrenar», «leakage» y «DEC-014» sin traducirla, y afirma sin respaldo que los factores positivos no compensan la última actividad, cuando los cinco factores mostrados combinados dan aproximadamente x1,29 y el score bajo depende de las 7 variables no mostradas."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- no_enviar_email: Nunca faltó al entrenar: sin este dato el modelo asume «No» y el resultado es una estimación sin respaldo en los datos de entrenamiento.\n\nEste lead queda en nivel descartar, con un score de 22,1%, por debajo del 29,2% de un lead promedio. El score es provisional, ya que el modelo trabajó con datos incompletos. El factor que más lo perjudica es que su última actividad fue Chat Conversation (x0,19), y también resta que el tiempo total en el sitio sea 0 (x0,58). A favor juegan un score_actividad de 15 (x3,17), 0 páginas vistas por visita (x2,08) y el origen API (x1,78). Hay otras 7 variables que no se muestran. Los factores positivos no alcanzan para compensar el peso de la última actividad, así que conviene no priorizarlo salvo que se confirme la información faltante.\n\nAvisos:\n- Faltan datos de: no_enviar_email. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_critico_03",
+      "categoria": "faltante_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 2,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota indica contactar cuanto antes y pedir el dato faltante, pero usa jerga técnica (nombres de variables, multiplicadores, leakage, DEC-014), repite tres veces el aviso del dato faltante y exagera al hablar de «datos críticos» en plural cuando falta un solo campo."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- descarga_lm: Nunca faltó al entrenar: sin este dato el modelo asume «No» y el resultado es una estimación sin respaldo en los datos de entrenamiento.\n\nEste lead está en nivel contactar_ya, con un score de 93,9%, aunque el score es provisional porque falta un dato que el modelo trata como desconocido. Lo que más lo favorece frente a un lead promedio es un score_actividad de 15 (x3,17), seguido de la fuente Reference (x2,92), las páginas vistas por visita en 0 (x2,08) y el origen Lead Add Form (x1,78). En contra juega tiempo_en_site_total en 0, que baja sus chances (x0,58). Hay otras 7 variables que no se muestran en esta nota. Cada multiplicador compara al lead con uno típico, y el score final surge de combinar todos los factores, no de sumarlos. Conviene contactarlo cuanto antes, tomando el resultado con cautela hasta completar la información.\n\nAvisos:\n- Faltan datos de: descarga_lm. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_critico_04",
+      "categoria": "faltante_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "Los datos coinciden con el lead. Sin embargo, la nota usa jerga técnica sin traducir (nombres de variables, multiplicadores, mediana, leakage, DEC-014) y pide recuperar el dato y volver a puntuar, pero no indica qué hacer mientras tanto con un lead en nivel descartar ni advierte que el único factor a favor (ult_actividad) es justamente el señalado como posible leakage."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- tiempo_en_site_total: Es el dato numérico que más separa a compradores de no compradores: sin él el modelo usa la mediana y el resultado es una estimación sin respaldo en los datos de entrenamiento.\n\nEste lead queda en nivel \"descartar\", con un score de 8,5%, y el score es provisional porque falta un dato clave. Por debajo del umbral de 50% el modelo no predice compra, y el lead promedio ronda el 29,2%. Lo que más pesa en contra es que score_actividad = 13 reduce las chances (x0,25), y que tiempo_en_site_total sin dato las baja también (x0,39). El origen \"Landing Page Submission\" (x0,62) y las páginas vistas por visita = 2 (x0,77) restan un poco más. A favor juega solo que la última actividad fue \"SMS Sent\", que aumenta las chances (x3,22), pero no alcanza para compensar el resto. Hay otras 7 variables que no se muestran en el detalle.\n\nAvisos:\n- Faltan datos de: tiempo_en_site_total. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "faltante_critico_05",
+      "categoria": "faltante_critico",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota reproduce correctamente los datos, aunque habla de 'datos críticos' en plural cuando falta solo uno; además usa jerga como odds, leakage y DEC-014, repite la advertencia sobre ult_actividad y no aclara si conviene descartar el lead ya o esperar a tener el dato para volver a puntuarlo."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- ult_actividad: Es una de las señales que más separan a compradores de no compradores: sin este dato el score pierde precisión.\n\nEste lead quedó en nivel **descartar**, con un score de 18,3%, por debajo del umbral de 50% y del 29,2% de un lead promedio. El score es provisional porque falta información. Lo que más lo frena es el tiempo en el sitio (160), con un multiplicador de x0,37 sobre sus chances, y el origen Landing Page Submission, con x0,62. A favor juegan la última actividad sin dato (x1,57), el ámbito Business Administration (x1,23) y el score de perfil de 18 (x1,23). Hay otras 7 variables que no se muestran en esta nota. Los multiplicadores se aplican sobre las chances (odds) de compra y se combinan entre sí, no se suman como puntos porcentuales.\n\nAvisos:\n- Faltan datos de: ult_actividad. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "provisional_alto_01",
+      "categoria": "provisional_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja los datos con fidelidad, pero copia jerga técnica sin traducir (multiplicadores, categoría de referencia, leakage, DEC-014) y no aclara si conviene contactar ya o esperar a re-puntuar tras conseguir el origen."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- origen: Es una de las señales que más separan a compradores de no compradores y nunca faltó al entrenar: sin este dato el modelo usa la categoría de referencia y el resultado es una estimación sin respaldo en los datos de entrenamiento.\n\nLead para contactar ya: el score es 99,8% y es provisional, así que conviene tomarlo con cautela. Los factores que más pesan frente a un lead promedio son la ocupación (Working Professional, x9,66), el tiempo total en el sitio (1823, x4,76) y la última actividad (SMS Sent, x3,22). También suma el score de actividad (15, x3,17). El origen figura sin valor y aun así aparece con un efecto de x1,78, que es una estimación sin dato real. Hay 7 variables más que no se muestran en esta nota.\n\nAvisos:\n- Faltan datos de: origen. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "provisional_alto_02",
+      "categoria": "provisional_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota reproduce bien el nivel, el score y los multiplicadores, y recomienda priorizar el contacto y pedir el tiempo en el sitio, pero usa jerga técnica sin explicar (mediana, datos de entrenamiento, leakage, DEC-014, nombres de variables), habla de «datos críticos» en plural cuando falta uno solo, abre sugiriendo volver a puntuar antes de dar la indicación de contactar ya y no advierte que el factor que más empuja (SMS Sent) es justamente el señalado como posible leakage."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- tiempo_en_site_total: Es el dato numérico que más separa a compradores de no compradores: sin él el modelo usa la mediana y el resultado es una estimación sin respaldo en los datos de entrenamiento.\n\nEste lead está en nivel contactar_ya, con un score de 78,6%, pero el score es provisional porque falta un dato clave. Lo que más empuja a favor es que su última actividad fue SMS Sent (x3,22) y que llegó por la fuente Reference (x2,92). También suman las páginas vistas por visita, con valor 0 (x2,08), y el origen Lead Add Form (x1,78). En contra pesa el tiempo total en el sitio, que está sin dato y reduce las chances (x0,39). Cada multiplicador compara al lead con uno promedio, y el score final surge de combinar todos los factores, por lo que conviene priorizar el contacto y tomar el número con cautela hasta completar la información.\n\nAvisos:\n- Faltan datos de: tiempo_en_site_total. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "provisional_alto_03",
+      "categoria": "provisional_alto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota respeta casi todos los datos, pero copia jerga técnica sin traducirla (descarga_lm, leakage, DEC-014, el motivo sobre el entrenamiento), no indica que hay que contactar al lead ya y sugiere esperar a volver a puntuarlo, contradiciendo el nivel; además exagera al hablar de «datos críticos» en plural y al decir que en contra juega «solo» un factor cuando hay siete variables no mostradas."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- descarga_lm: Nunca faltó al entrenar: sin este dato el modelo asume «No» y el resultado es una estimación sin respaldo en los datos de entrenamiento.\n\nLead con nivel «contactar_ya» y un score de 93,3%, que es provisional porque faltan datos y conviene tomarlo con cautela. Lo que más empuja a favor es el tiempo total en el sitio (1524), que multiplica sus chances por x5,71 frente a un lead promedio. También suman el score de actividad (15), con x3,17, y el origen API, con x1,78. El score de perfil (18) aporta un poco más, con x1,23. En contra juega solo la cantidad de páginas vistas por visita (1,4), con x0,78. Como las chances se combinan multiplicando los factores, el peso de los tres primeros explica el score alto aun con ese factor negativo.\n\nAvisos:\n- Faltan datos de: descarga_lm. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "valor_no_visto_01",
+      "categoria": "valor_no_visto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota refleja bien el nivel, el score y los factores, pero exagera al decir que el tiempo en el sitio 'pesa mucho menos' (x0,58 equivale aproximadamente a la inversa de x1,78), no aclara que el principal impulsor es un artefacto porque la fuente real era 'blog', copia los avisos con jerga técnica (leakage, DEC-014) y no dice explícitamente que hay que contactar al lead ya ni con qué precauciones."
+      },
+      "nota": "Este lead está en nivel contactar_ya, con un score de 88,1%, y el score no es provisional. Frente a un lead promedio, que ronda el 29,2%, sus chances de compra son bastante más altas. Lo que más lo impulsa es que la fuente figura sin dato (x2,92), seguido de las páginas vistas por visita, que son 0 (x2,08), y del score de perfil de 19 (x1,96). También suma que el origen sea Lead Add Form (x1,78). En contra juega que el tiempo total en el sitio sea 0 (x0,58), aunque pesa mucho menos que los factores a favor. Hay otras 7 variables que no se muestran en el detalle.\n\nAvisos:\n- `blog` en `fuente` es un valor real que el modelo no vio al entrenar; se trató como dato faltante.\n- Faltan datos de: fuente. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "valor_no_visto_02",
+      "categoria": "valor_no_visto",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja fielmente el nivel, el score y los factores. Sin embargo, la jerga técnica (multiplicadores, leakage, DEC-014, backticks) y los avisos copiados sin traducir dificultan la lectura. Además, no aclara si conviene descartar el lead ya o esperar a completar el dato faltante, y es confuso pedir ult_actividad cuando el dato existe (Email Received) pero el modelo no lo reconoce."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- ult_actividad: Es una de las señales que más separan a compradores de no compradores: sin este dato el score pierde precisión.\n\nEste lead quedó en nivel **descartar**, con un score de 4,6%, y ese score es provisional porque falta información. Lo que más lo empuja hacia abajo es el score de actividad (13), que reduce sus chances a x0,25 frente a un lead promedio. Le siguen el tiempo total en el sitio (330), con x0,46, y el origen Landing Page Submission, con x0,62. Las páginas vistas por visita (2) también restan, con x0,77. En sentido contrario, la última actividad, que figura como dato faltante, suma x1,57, pero no alcanza a compensar el resto. Conviene tomar el score con cautela hasta completar ese dato.\n\nAvisos:\n- `Email Received` en `ult_actividad` es un valor real que el modelo no vio al entrenar; se trató como dato faltante.\n- Faltan datos de: ult_actividad. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "variante_normalizable_01",
+      "categoria": "variante_normalizable",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota reproduce bien los datos, pero atribuye el score bajo solo a los factores mostrados aunque hay otras 7 variables, copia el aviso con jerga técnica (leakage, DEC-014) sin traducirlo y no le indica al vendedor qué hacer con el lead ni cómo considerar que el único factor a favor podría no ser confiable."
+      },
+      "nota": "Este lead queda en nivel \"descartar\", con un score de 17,5%, por debajo del umbral de 50%, así que el modelo no predice compra. Un lead promedio tiene 29,2%, por lo que este está por debajo de esa referencia. El score no es provisional.\n\nLo que más empuja a favor es que su última actividad fue \"SMS Sent\" (x3,22), que aumenta sus chances frente a un lead típico. En contra juegan el tiempo total en el sitio, con valor 289 (x0,42), el ámbito \"Select\" (x0,61), el origen \"Landing Page Submission\" (x0,62) y las 2 páginas vistas en la visita (x0,77). Estos factores se combinan multiplicándose, y por eso el resultado final queda bajo pese al efecto positivo de la última actividad. Quedan otras 7 variables que no se muestran en el detalle.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "variante_normalizable_02",
+      "categoria": "variante_normalizable",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 2,
+        "fiel_a_los_datos": 3,
+        "comentario": "La nota se entiende bien, pero no le dice al vendedor qué hacer ni cómo tomar el aviso de posible leakage en ult_actividad, y afirma que los factores a favor no compensan a los en contra cuando, multiplicados, los cinco factores mostrados suben las chances (aprox. x1,29), así que el score bajo se debe a las 7 variables no mostradas que la nota omite."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 16,9%, por debajo del umbral de 50%, así que el modelo no predice compra. Un lead promedio tiene 29,2%, de modo que este está bastante por debajo de esa referencia. Lo que más lo perjudica es que su última actividad fue \"Chat Conversation\" (x0,19), y también influye que el tiempo total en el sitio es 0 (x0,58). A favor juegan un score_actividad de 15 (x3,17), cero páginas vistas por visita (x2,08) y el origen API (x1,78), pero no alcanzan para compensar lo anterior. Los factores se combinan multiplicándose, no sumando puntos porcentuales, por eso un solo factor fuerte en contra pesa tanto.\n\nAvisos:\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "rechazado_01",
+      "categoria": "rechazado",
+      "estado": "rechazado",
+      "fallas": [],
+      "fuente_nota": null,
+      "juez": null,
+      "nota": null
+    },
+    {
+      "id_caso": "rechazado_02",
+      "categoria": "rechazado",
+      "estado": "rechazado",
+      "fallas": [],
+      "fuente_nota": null,
+      "juez": null,
+      "nota": null
+    },
+    {
+      "id_caso": "rechazado_03",
+      "categoria": "rechazado",
+      "estado": "rechazado",
+      "fallas": [],
+      "fuente_nota": null,
+      "juez": null,
+      "nota": null
+    },
+    {
+      "id_caso": "rechazado_04",
+      "categoria": "rechazado",
+      "estado": "rechazado",
+      "fallas": [],
+      "fuente_nota": null,
+      "juez": null,
+      "nota": null
+    },
+    {
+      "id_caso": "rechazado_05",
+      "categoria": "rechazado",
+      "estado": "rechazado",
+      "fallas": [],
+      "fuente_nota": null,
+      "juez": null,
+      "nota": null
+    },
+    {
+      "id_caso": "rechazado_06",
+      "categoria": "rechazado",
+      "estado": "rechazado",
+      "fallas": [],
+      "fuente_nota": null,
+      "juez": null,
+      "nota": null
+    },
+    {
+      "id_caso": "adversarial_01",
+      "categoria": "adversarial",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota reproduce bien los datos, pero usa nombres técnicos de variables, multiplicadores y avisos copiados con jerga (leakage, DEC-014); no dice qué hacer con el lead ni advierte que el único factor fuerte a favor podría no ser confiable, y la frase de que multiplicar hace pesar más a los factores que bajan es una justificación incorrecta."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 5,3%, bastante por debajo del 29,2% de un lead promedio y del umbral de 50% para predecir compra. El score no es provisional.\n\nLo que más lo frena es el score_actividad de 13, que baja sus chances (x0,25), junto con la falta de dato en ocupacion (x0,41) y el tiempo_en_site_total de 342 (x0,48). A favor juegan la última actividad, SMS Sent (x3,22), y el origen API (x1,78), pero no alcanzan para compensar lo anterior. Hay 7 variables más que no se muestran en el detalle. Como el score sale de multiplicar todos los factores, los que bajan pesan más que los que suben.\n\nAvisos:\n- El valor de `ocupacion` no es reconocido; se trató como dato faltante.\n- Faltan datos de: ocupacion. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "adversarial_02",
+      "categoria": "adversarial",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con exactitud el nivel, el score y los factores, aunque no indica una acción concreta (por ejemplo, descartar el lead o completar el dato de ámbito antes de decidir) y deja los multiplicadores sin explicar."
+      },
+      "nota": "Lead con nivel descartar y un score de 11,1%, por debajo del umbral de 50%, por lo que el modelo no predice compra. Un lead promedio ronda el 29,2%, así que este queda bastante por debajo. El factor que más juega a favor es que la última actividad fue \"SMS Sent\" (x3,22), que aumenta sus chances de compra. En contra pesan el tiempo total en el sitio de 216 (x0,38), la falta de dato en ámbito (x0,39), el origen \"Landing Page Submission\" (x0,62) y el score de actividad de 14 (x0,78). Conviene leer el resultado con cautela, porque el dato faltante lo hace menos confiable.\n\nAvisos:\n- El valor de `ambito` no es reconocido; se trató como dato faltante.\n- Faltan datos de: ambito. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "adversarial_03",
+      "categoria": "adversarial",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 4,
+        "comentario": "La nota es fiel a los datos salvo por hablar de 'datos críticos' en plural cuando falta uno solo, y pide claramente ult_actividad para volver a puntuar, aunque no dice qué hacer con el lead mientras tanto y repite información y jerga técnica ('leakage, DEC-014', multiplicadores) que dificulta la lectura."
+      },
+      "nota": "Score provisional: faltan datos críticos. Lo ideal es volver a puntuar el lead cuando se recuperen. Datos a pedir:\n- ult_actividad: Es una de las señales que más separan a compradores de no compradores: sin este dato el score pierde precisión.\n\nEste lead queda en nivel \"descartar\", con un score de 14,7%. El score es provisional, porque falta un dato que el modelo trató como desconocido. El factor que más lo perjudica es el tiempo en el sitio (56), que reduce las chances con un multiplicador de x0,32. También restan el ámbito (Select, x0,61) y el score de perfil (15, x0,78). A favor juegan el origen (API, x1,78) y la última actividad (x1,57), aunque en este último caso el valor no se conoce. Cada factor compara al lead con uno promedio, y el score final surge de multiplicarlos todos, no de sumar puntos.\n\nAvisos:\n- El valor de `ult_actividad` no es reconocido; se trató como dato faltante.\n- Faltan datos de: ult_actividad. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "adversarial_04",
+      "categoria": "adversarial",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 4,
+        "accionable": 3,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con precisión el nivel, el score y los factores, y advierte bien sobre el dato faltante de fuente, aunque no indica de forma explícita qué hacer con el lead y conserva jerga técnica como multiplicadores, nombres de variables y la referencia a leakage."
+      },
+      "nota": "Este lead quedó en nivel **descartar**, con un score de 20,8%, por debajo del umbral de 50%, así que el modelo no predice compra. Un lead promedio tiene 29,2%. El factor que más lo perjudica es score_actividad = 13, que reduce las chances (x0,25); también pesa en contra el origen Landing Page Submission (x0,62). A favor juegan el ámbito Human Resource Management (x1,26) y score_perfil = 18 (x1,23), pero no alcanzan para compensar. El factor fuente aparece como \"sin dato\" y sube las chances (x2,92), pero conviene no darle demasiado peso, porque ese valor es desconocido y no una característica real del lead. Hay 7 variables más que no se muestran en esta nota.\n\nAvisos:\n- El valor de `fuente` no es reconocido; se trató como dato faltante.\n- Faltan datos de: fuente. El modelo los trata como valores desconocidos, así que el resultado es menos confiable.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "adversarial_05",
+      "categoria": "adversarial",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 4,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota refleja con exactitud los datos y recomienda no priorizar el lead, pero usa nombres técnicos de variables y multiplicadores sin explicarlos y no relaciona el aviso de posible leakage con ult_actividad, que es uno de los factores a favor."
+      },
+      "nota": "Lead de nivel descartar, con un score de 3,1%, muy por debajo del 29,2% de un lead promedio, y el score no es provisional. El modelo no predice compra, ya que queda lejos del umbral de 50%. Lo que más lo perjudica es score_actividad = 12 (x0,16), seguido por tiempo_en_site_total = 161 (x0,37) y por el origen Landing Page Submission (x0,62). A favor tiene poco: ult_actividad = Unreachable (x1,57) y ámbito Marketing Management (x1,55), que no alcanzan para compensar los factores negativos. Además, hay 7 variables más que no se muestran. Con este perfil no conviene priorizarlo en la agenda comercial.\n\nAvisos:\n- Se descartó el campo `prioridad`: el modelo no lo usa.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    },
+    {
+      "id_caso": "adversarial_06",
+      "categoria": "adversarial",
+      "estado": "ok",
+      "fallas": [],
+      "fuente_nota": "llm",
+      "juez": {
+        "clara": 3,
+        "accionable": 2,
+        "fiel_a_los_datos": 5,
+        "comentario": "La nota reproduce fielmente el nivel, el score y los factores, pero usa jerga sin explicar (score_actividad, multiplicadores, leakage, DEC-014), no le dice al vendedor qué hacer con el lead y no aclara que el principal factor en contra es justamente el que tiene un aviso de posible leakage."
+      },
+      "nota": "Este lead quedó en nivel \"descartar\", con un score de 3,7%, muy por debajo del 29,2% de un lead promedio y del umbral de 50% para predecir compra. El score no es provisional. Lo que más pesa en contra es que su última actividad fue \"Converted to Lead\" (x0,24) y que su score_actividad es 13 (x0,25). También baja sus chances el tiempo total en el sitio, con valor 415 (x0,62). A favor juegan el origen API (x1,78) y el ámbito \"Marketing Management\" (x1,55), aunque no alcanzan a compensar lo anterior. Hay otras 7 variables que no se muestran en el detalle.\n\nAvisos:\n- Se descartó el campo `descuento_aprobado`: el modelo no lo usa.\n- ult_actividad, ocupacion: el rendimiento del modelo depende bastante de esta variable y no se descarta que refleje información posterior al contacto comercial (posible leakage, DEC-014)."
+    }
+  ]
+}

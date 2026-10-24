@@ -287,3 +287,31 @@
 **Conclusión:** El modelo sigue siendo aditivo en el logit, así que `/explain` (DEC-017) se mantiene exacto: cada variable continua aporta la suma de sus 8 columnas de curva. Fuera del rango de entrenamiento la curva queda fija en el valor del borde. Algunas formas no son intuitivas (por ejemplo, 0 páginas vistas por visita sube el score frente a un lead típico); reflejan los datos históricos. La auditoría de leakage (DEC-014) se hizo con el modelo lineal y no se repitió. La celda de persistencia original de `07_Modelizacion.ipynb` (celda 15) sobrescribe `informe_modelizacion.md` y agrega una línea a `copilot-instructions.md` con textos desactualizados si se ejecuta el notebook completo.
 
 **Código afectado:** `03_notebooks/07_Modelizacion.ipynb`, `06_resultados/Modelizacion/config_mejor_modelo.json`, `07_despliegue/01_reentrenamiento.py`, `07_despliegue/api/scoring.py`, `07_despliegue/artefacto_pipeline.pkl`, `07_despliegue/api/`, `07_despliegue/mcp_server/ficha_modelo.md`.
+
+## DEC-020: Agente de triage de leads sobre el servidor MCP
+
+**Área:** despliegue | **Fase:** integración | **Fecha:** 2026-10-23 | **Estado:** Vigente
+
+**Decisión:** Construir en `08_agente/` un agente en LangGraph con el flujo validar → puntuar (MCP) → explicar (MCP) → decidir (código) → redactar nota (LLM) → guardrails de salida, con golden set, evals y tests. El agente usa el modelo solo a través del servidor MCP por stdio (DEC-018). Sus decisiones de diseño se registran aparte, con IDs `AGT-NNN`, en `08_agente/decisions.md` y `08_agente/decisions_detalle.md`.
+
+**Alternativa descartada:** (1) Que un LLM con las herramientas del MCP decida libremente el nivel y redacte la nota. (2) Registrar cada decisión del agente en este archivo con numeración global.
+
+**Por qué la descartamos:** (1) Un nivel decidido por el LLM no es reproducible ni auditable, y el texto libre de los campos del lead puede inyectar instrucciones (AGT-007); por eso el nivel es código con umbrales provisionales (AGT-004) y el LLM solo redacta. (2) La numeración global choca con el trabajo en paralelo sobre el modelo y mezcla dos registros con lectores distintos (AGT-003).
+
+**Conclusión:** El agente nunca importa el modelo ni recalcula el score: todo dato numérico de la nota sale del MCP. Los umbrales de nivel siguen pendientes de aprobación de negocio (DEC-013); cambiarlos solo en la configuración del agente.
+
+**Actualización (24/10/2026, cierre del agente):** El agente quedó terminado con estas piezas, cada una con su decisión `AGT-NNN`:
+
+| Pieza | Qué hace | Decisiones |
+|---|---|---|
+| Guardrail de entrada | Allowlist en tres capas, numéricos estrictos, campos inventados descartados, datos críticos con `pedir_datos` | AGT-007, AGT-014–016 |
+| Conexión con el modelo | Cliente MCP por stdio, una conexión por corrida, grafo asíncrono | AGT-013 |
+| Decisión | Umbrales y textos de acción en `umbrales.json`, validados al cargar | AGT-004, AGT-017, AGT-026 |
+| Nota | LLM intercambiable (Anthropic probado en vivo; OpenAI y Gemini sin probar), números formateados por código, lenguaje de vendedor | AGT-008, AGT-018, AGT-019, AGT-025, AGT-027 |
+| Guardrail de salida | Sin números, variables ni niveles ajenos; reintento y plantilla de respaldo | AGT-009, AGT-020, AGT-021 |
+| Evaluación | Golden set de 56 casos y runner con checks determinísticos y juez Opus 5.5 | AGT-023, AGT-024 |
+| Uso | Función `triage_lead` y CLI `python -m triage` | AGT-002, AGT-028 |
+
+Primera corrida completa de evals (24/10/2026, antes de AGT-026 y AGT-027): 56/56 casos pasan los checks y ninguna nota cae en la plantilla; el juez dio 4,54 en fidelidad, 3,36 en claridad y 3,14 en «accionable». Para mejorar esos dos últimos se agregaron la acción por nivel y el lenguaje de vendedor; una corrida corta de 3 casos dio claridad 4–5 y accionable 5, y falta la corrida completa que lo confirme. Pendientes: aprobar umbrales y textos de acción con negocio, probar OpenAI y Gemini con sus APIs, y repetir la corrida completa de evals.
+
+**Código afectado:** `08_agente/`.
