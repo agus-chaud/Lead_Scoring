@@ -1,6 +1,12 @@
 ﻿# Lead Scoring
 
-Lead Scoring es un sistema para **ordenar leads comerciales según su probabilidad de compra**. Ayuda al equipo comercial a decidir a quién contactar primero.
+**Sistema que ordena los leads según su probabilidad de compra, para que el equipo comercial sepa a quién contactar primero.**
+
+`Python` · `scikit-learn` · `FastAPI` · `MCP` · `LangGraph`
+
+- **Problema:** sin un criterio objetivo, el equipo pierde tiempo en contactos que no van a comprar.
+- **Solución:** un modelo explicable servido por API, y un agente que convierte cada puntaje en una acción concreta.
+- **Resultado:** ROC AUC de 0,91 en 2.722 leads que el modelo nunca había visto. El agente pasó los 56 casos de su evaluación.
 
 > Las decisiones técnicas están documentadas en [`decisions.md`](decisions.md) y [`decisions_detalle.md`](decisions_detalle.md). Las del agente de triage, en [`08_agente/decisions.md`](08_agente/decisions.md).
 
