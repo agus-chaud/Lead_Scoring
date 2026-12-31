@@ -92,3 +92,20 @@ def test_la_evaluacion_registrada_corresponde_al_artefacto_y_la_ficha_la_refleja
     assert f"AUC): {auc}" in ficha, f"la ficha no muestra el AUC {auc} de evaluacion_validacion.json"
     assert f"{round(m['precision'] * 100)} compran" in ficha
     assert f"detecta {round(m['recall'] * 100)}" in ficha
+
+
+def test_la_evaluacion_por_momento_corresponde_al_modelo_desplegado_y_el_readme_la_refleja():
+    """Fails after a retrain until 09_Momento_Scoring.ipynb is rerun and the README updated (DEC-021)."""
+    import json
+
+    carpeta = ROOT / "06_resultados" / "Modelizacion"
+    momento = json.loads((carpeta / "evaluacion_momento.json").read_text(encoding="utf-8"))["validacion"]
+    oficial = json.loads((carpeta / "evaluacion_validacion.json").read_text(encoding="utf-8"))["metricas"]
+    assert momento["actual"]["roc_auc"] == pytest.approx(oficial["roc_auc"], abs=1e-6), (
+        "evaluacion_momento.json es de otro modelo: ejecutá 09_Momento_Scoring.ipynb"
+    )
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for modelo in ("actual", "temprano"):
+        auc = f"{momento[modelo]['roc_auc']:.3f}".replace(".", ",")
+        assert f"| {auc} |" in readme, f"el README no muestra el AUC {auc} del modelo {modelo}"
