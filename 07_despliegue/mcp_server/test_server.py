@@ -235,3 +235,16 @@ async def test_ficha_del_modelo_esta_publicada_como_recurso():
     # Non-technical users must find what splines are and how the improvement was checked.
     for termino in ("Qué son los splines", "Validación cruzada", "validation.pkl", "bootstrap"):
         assert termino in texto
+
+
+async def test_explain_score_avisa_si_un_valor_no_es_reconocido(monkeypatch):
+    explicacion = {
+        **EXPLICACION_API,
+        "banderas": {
+            "datos_faltantes": [], "variables_sensibles_leakage": [], "valores_no_reconocidos": ["ocupacion"],
+        },
+    }
+    _use_api(monkeypatch, lambda r: httpx.Response(200, json=[explicacion]))
+    salida = json.loads(_text(await server.mcp.call_tool("explain_score", LEAD)))
+
+    assert len(salida["avisos"]) == 1 and "ocupacion" in salida["avisos"][0]

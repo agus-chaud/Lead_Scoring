@@ -7,8 +7,8 @@ from pathlib import Path
 import pandas as pd
 from fastapi import FastAPI
 
-from api.schemas import ExplicacionSalida, RegistroEntrada, ScoringSalida
-from api.scoring import explicar_df, scoring_df
+from api.schemas import ExplicacionSalida, Lote, ScoringSalida
+from api.scoring import avisos_no_reconocidos, explicar_df, scoring_df
 
 BASE_DIR = Path(__file__).resolve().parent
 PAYLOAD_PATH = BASE_DIR / "test_payload.json"
@@ -47,13 +47,17 @@ def debug() -> dict[str, object]:
 
 
 @app.post("/predict", response_model=list[ScoringSalida])
-def predict(registros: list[RegistroEntrada]) -> list[ScoringSalida]:
+def predict(registros: Lote) -> list[ScoringSalida]:
     df = pd.DataFrame([registro.model_dump(by_alias=True) for registro in registros])
     resultado = scoring_df(df)
-    return [ScoringSalida(**fila) for fila in resultado.to_dict(orient="records")]
+    # The schema already rejects outliers, so there is one result per record, in the same order.
+    return [
+        ScoringSalida(**fila, avisos=avisos_no_reconocidos(registro.model_dump(by_alias=True)))
+        for fila, registro in zip(resultado.to_dict(orient="records"), registros, strict=True)
+    ]
 
 
 @app.post("/explain", response_model=list[ExplicacionSalida])
-def explain(registros: list[RegistroEntrada]) -> list[ExplicacionSalida]:
+def explain(registros: Lote) -> list[ExplicacionSalida]:
     df = pd.DataFrame([registro.model_dump(by_alias=True) for registro in registros])
     return [ExplicacionSalida(**e) for e in explicar_df(df)]

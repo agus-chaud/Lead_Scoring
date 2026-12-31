@@ -125,11 +125,14 @@ La respuesta conserva una fila por lead aceptado:
 [
   {
     "id": 660737,
-    "score": 0.14467028562707906,
-    "prediccion": 0
+    "score": 0.3381707537832082,
+    "prediccion": 0,
+    "avisos": []
   }
 ]
 ```
+
+La API responde 422 si la lista está vacía o si algún número es negativo o supera los máximos. Si un texto no aparece en los datos de entrenamiento (`07_despliegue/api/categorias.json`), calcula el score igual y lo advierte en `avisos`.
 
 La documentación interactiva está disponible en `http://127.0.0.1:8000/docs`.
 
@@ -191,7 +194,7 @@ Con la API levantada, desde `08_agente/`: `python -m triage --input ejemplos/lea
 - Medir conversión, contacto efectivo y tiempo comercial por segmentos de score después de ponerlo operativo.
 - Monitorear drift en variables de entrada, categorías nuevas y distribución de scores.
 - Revisar la calibración y el umbral `0,5` con evidencia de negocio antes de definir reglas comerciales de priorización.
-- Resolver los pendientes técnicos listados en `decisions.md` (DEC-015, defectos de `/predict` con lista vacía y valores negativos, migración a `mcp` 2.x).
+- Resolver los pendientes técnicos listados en `decisions.md` (DEC-015, migración a `mcp` 2.x).
 - Aprobar con negocio los umbrales y los textos de acción del agente de triage (`08_agente/decisions.md`, AGT-004 y AGT-026).
 
 ## Organización del proyecto
