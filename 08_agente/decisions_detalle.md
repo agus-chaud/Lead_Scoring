@@ -77,7 +77,9 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 
 **Conclusión:** Nunca justificar un nivel con la `prediccion` de la API: un lead con 0,51 es `seguimiento`. Si negocio aprueba otros cortes, cambiarlos en la configuración y actualizar esta entrada; no tocar el código del nodo.
 
-**Código afectado:** `08_agente/triage/` (nodo `decidir`).
+**Actualización (31/12/2026):** `03_notebooks/10_Corte_por_Costos.ipynb` explica qué supone cada corte. Con probabilidades calibradas, conviene contactar cuando `score > costo / ganancia`, así que 0,30 equivale a que contactar cuesta el 30% de lo que deja una venta. Si cuesta menos, `descartar` incluye leads que convendría contactar: con un costo del 10%, los que están entre 0,10 y 0,30 (compra el 18%). El 0,70 no sale de esa regla: ordena por capacidad. Los cortes no cambian hasta fijar un costo y una ganancia. La cuenta supone que la venta ocurre gracias al contacto, algo que el modelo no mide.
+
+**Código afectado:** `08_agente/triage/` (nodo `decidir`), `03_notebooks/10_Corte_por_Costos.ipynb`.
 
 ---
 
