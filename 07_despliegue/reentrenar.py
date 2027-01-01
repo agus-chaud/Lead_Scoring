@@ -71,7 +71,7 @@ def main() -> None:
     ficha = FICHA_PATH.read_text(encoding="utf-8")
     FICHA_PATH.write_text(reemplazar_cifras(ficha, cifras_actuales()), encoding="utf-8")
     print(
-        "\nListo. Falta a mano: las cifras del README y, si cambió config_mejor_modelo.json, "
+        "\nListo. Falta a mano: las cifras del README y de docs/resultados.md, docs/generar_grafico.py y, si cambió config_mejor_modelo.json, "
         "la descripción del modelo en la ficha. Después corré los tests."
     )
 
