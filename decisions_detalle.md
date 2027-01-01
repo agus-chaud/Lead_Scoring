@@ -286,6 +286,8 @@
 
 **Conclusión:** El modelo sigue siendo aditivo en el logit, así que `/explain` (DEC-017) se mantiene exacto: cada variable continua aporta la suma de sus 8 columnas de curva. Fuera del rango de entrenamiento la curva queda fija en el valor del borde. Algunas formas no son intuitivas (por ejemplo, 0 páginas vistas por visita sube el score frente a un lead típico); reflejan los datos históricos. La auditoría de leakage (DEC-014) se hizo con el modelo lineal y no se repitió. La celda de persistencia original de `07_Modelizacion.ipynb` (celda 15) sobrescribe `informe_modelizacion.md` y agrega una línea a `copilot-instructions.md` con textos desactualizados si se ejecuta el notebook completo.
 
+**Actualización (31/12/2026), comparación con árboles:** Un gradient boosting (`HistGradientBoostingClassifier`, 15 configuraciones elegidas dentro de cada partición) llega a 0,919 de ROC AUC, contra 0,914 de la logística con splines en los mismos 5 folds, y gana en los 5. Sin las cuatro variables con posible leakage, la diferencia es similar: 0,851 contra 0,845. Se mantiene la logística porque la mejora es chica y `/explain` y la nota del agente dependen de una explicación exacta. No se usó `validation.pkl`. Detalle en `03_notebooks/11_Comparacion_Arboles.ipynb`.
+
 **Código afectado:** `03_notebooks/07_Modelizacion.ipynb`, `06_resultados/Modelizacion/config_mejor_modelo.json`, `07_despliegue/01_reentrenamiento.py`, `07_despliegue/api/scoring.py`, `07_despliegue/artefacto_pipeline.pkl`, `07_despliegue/api/`, `07_despliegue/mcp_server/ficha_modelo.md`.
 
 ## DEC-020: Agente de triage de leads sobre el servidor MCP

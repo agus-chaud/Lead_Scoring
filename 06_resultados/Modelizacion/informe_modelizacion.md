@@ -53,4 +53,4 @@ Gráficos: `06_resultados/Modelizacion/curvas_modelo.png`.
 
 ## Cierre
 
-Las métricas son de validación cruzada sobre la muestra de entrenamiento. El modelo de producción se entrena con esta configuración sobre el 70% de entrenamiento y se evalúa una sola vez sobre `validation.pkl` (DEC-016). La familia de árboles queda pendiente.
+Las métricas son de validación cruzada sobre la muestra de entrenamiento. El modelo de producción se entrena con esta configuración sobre el 70% de entrenamiento y se evalúa una sola vez sobre `validation.pkl` (DEC-016). La comparación con árboles está en `03_notebooks/11_Comparacion_Arboles.ipynb`: suman 0,005 de ROC AUC y se mantiene la logística.
