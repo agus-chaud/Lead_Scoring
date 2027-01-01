@@ -1,0 +1,30 @@
+{
+  "filas_evaluadas": 2722,
+  "tasa_base": 0.37913299044819987,
+  "variables_excluidas_temprano": [
+    "ult_actividad",
+    "ocupacion",
+    "score_actividad",
+    "score_perfil"
+  ],
+  "auc_cv": {
+    "Todas (modelo actual)": 0.9135266001393301,
+    "Sin ocupacion": 0.90245359100008,
+    "Sin los dos scores": 0.8956721716671417,
+    "Sin ult_actividad": 0.8900626126304415,
+    "Sin ult_actividad ni ocupacion": 0.8754161480898286,
+    "Sin ninguna de las cuatro (modelo temprano)": 0.844824801601938
+  },
+  "validacion": {
+    "actual": {
+      "roc_auc": 0.9095262258611991,
+      "tasa_compra_top_20pct": 0.9172794117647058,
+      "compradores_capturados_top_20pct": 0.48352713178294576
+    },
+    "temprano": {
+      "roc_auc": 0.8352458029448191,
+      "tasa_compra_top_20pct": 0.7738970588235294,
+      "compradores_capturados_top_20pct": 0.40794573643410853
+    }
+  }
+}

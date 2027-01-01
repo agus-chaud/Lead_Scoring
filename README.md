@@ -6,7 +6,7 @@
 
 - **Problema:** sin un criterio objetivo, el equipo pierde tiempo en contactos que no van a comprar.
 - **Solución:** un modelo explicable servido por API, y un agente que convierte cada puntaje en una acción concreta.
-- **Resultado:** ROC AUC de 0,91 en 2.722 leads que el modelo nunca había visto. El agente pasó los 56 casos de su evaluación.
+- **Resultado:** ROC AUC de 0,91 en 2.722 leads que el modelo nunca había visto, puntuados durante el seguimiento. Para un lead recién registrado, la referencia prudente es 0,84 ([por qué](#cuándo-vale-cada-resultado)). El agente pasó los 56 casos de su evaluación.
 
 > Las decisiones técnicas están documentadas en [`decisions.md`](decisions.md) y [`decisions_detalle.md`](decisions_detalle.md). Las del agente de triage, en [`08_agente/decisions.md`](08_agente/decisions.md).
 
@@ -38,6 +38,17 @@ Sin un criterio objetivo, todos los leads parecen igual de importantes. Eso hace
 - Configuración: `C=1.2229`, `penalty="l2"`, `solver="saga"`, `max_iter=5000`, entrenada con el 70 % de los leads.
 - ROC AUC medio en validación cruzada (desarrollo): **0,9106** (la logística lineal daba 0,8919).
 - Validación externa (`02_datos/02_Validacion/validation.pkl`, 2.722 leads no vistos): ROC AUC **0,910**, precisión 0,806 y recall 0,764 con el corte 0,5, frente a 0,887, 0,776 y 0,714 de la logística lineal. Detalle en `06_resultados/Modelizacion/evaluacion_validacion.json`.
+
+## Cuándo vale cada resultado
+
+Cuatro variables podrían cargarse después del primer contacto: `ult_actividad`, `ocupacion`, `score_actividad` y `score_perfil`. El dataset no tiene fechas para comprobarlo, así que se midieron dos situaciones sobre los mismos 2.722 leads (DEC-021):
+
+| Modelo | Cuándo se puede usar | ROC AUC | Compra en el 20 % con más score |
+|---|---|---|---|
+| Actual (el desplegado) | Durante el seguimiento, con el historial cargado | 0,910 | 92 % |
+| Temprano, sin esas cuatro variables | Al registrarse el lead | 0,835 | 77 % |
+
+Sin modelo, compra el 38 %. El modelo temprano es un análisis y no está desplegado. Detalle en [`03_notebooks/09_Momento_Scoring.ipynb`](03_notebooks/09_Momento_Scoring.ipynb).
 
 ## Cómo interpretar el resultado
 

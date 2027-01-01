@@ -315,3 +315,19 @@
 Primera corrida completa de evals (24/10/2026, antes de AGT-026 y AGT-027): 56/56 casos pasan los checks y ninguna nota cae en la plantilla; el juez dio 4,54 en fidelidad, 3,36 en claridad y 3,14 en «accionable». Para mejorar esos dos últimos se agregaron la acción por nivel y el lenguaje de vendedor; una corrida corta de 3 casos dio claridad 4–5 y accionable 5, y falta la corrida completa que lo confirme. Pendientes: aprobar umbrales y textos de acción con negocio, probar OpenAI y Gemini con sus APIs, y repetir la corrida completa de evals.
 
 **Código afectado:** `08_agente/`.
+
+---
+
+## DEC-021: Rendimiento según el momento de scoring
+
+**Área:** seleccion-variables | **Fase:** evaluación | **Fecha:** 2026-12-31 | **Estado:** Vigente
+
+**Decisión:** Informar el rendimiento del modelo en dos momentos. Durante el seguimiento se usa el modelo desplegado, con ROC AUC de 0,910 en `validation.pkl`. Para un lead recién registrado, la referencia es un modelo temprano con la misma configuración pero sin `ult_actividad`, `ocupacion`, `score_actividad` ni `score_perfil`, con 0,835. El modelo temprano es un análisis: no se despliega.
+
+**Alternativa descartada:** (1) Informar solo 0,910. (2) Reemplazar el modelo desplegado por el temprano.
+
+**Por qué la descartamos:** (1) El 0,910 no aplica a un lead recién llegado si esas variables todavía no existen. (2) DEC-014 fija que el lead se puntúa durante el seguimiento, y no hay evidencia de que las variables sean una fuga. En validación cruzada de 5 folds con el modelo de splines, el AUC pasa de 0,914 a 0,902 sin `ocupacion`, 0,896 sin los dos scores, 0,890 sin `ult_actividad` y 0,845 sin las cuatro.
+
+**Conclusión:** Actualiza la auditoría de DEC-014, que usaba el modelo lineal y no incluía los dos scores. Qué variables existen al registrarse es un supuesto, porque el dataset no tiene fechas. Se supone que las visitas, las páginas y el tiempo en el sitio sí existen, aunque sigan creciendo después; si no fuera así, 0,835 también sería optimista.
+
+**Código afectado:** `03_notebooks/09_Momento_Scoring.ipynb`, `06_resultados/Modelizacion/evaluacion_momento.json`, `README.md`, `07_despliegue/mcp_server/ficha_modelo.md`, `07_despliegue/tests/test_evaluacion_y_batch.py`.
