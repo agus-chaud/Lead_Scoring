@@ -94,8 +94,8 @@ def test_la_evaluacion_registrada_corresponde_al_artefacto_y_la_ficha_la_refleja
     assert f"detecta {round(m['recall'] * 100)}" in ficha
 
 
-def test_la_evaluacion_por_momento_corresponde_al_modelo_desplegado_y_el_readme_la_refleja():
-    """Fails after a retrain until 09_Momento_Scoring.ipynb is rerun and the README updated (DEC-021)."""
+def test_la_evaluacion_por_momento_corresponde_al_modelo_desplegado_y_los_resultados_la_reflejan():
+    """Fails after a retrain until 09_Momento_Scoring.ipynb is rerun and docs/resultados.md updated (DEC-021)."""
     import json
 
     carpeta = ROOT / "06_resultados" / "Modelizacion"
@@ -105,7 +105,7 @@ def test_la_evaluacion_por_momento_corresponde_al_modelo_desplegado_y_el_readme_
         "evaluacion_momento.json es de otro modelo: ejecutá 09_Momento_Scoring.ipynb"
     )
 
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    resultados = (ROOT / "docs" / "resultados.md").read_text(encoding="utf-8")
     for modelo in ("actual", "temprano"):
         auc = f"{momento[modelo]['roc_auc']:.3f}".replace(".", ",")
-        assert f"| {auc} |" in readme, f"el README no muestra el AUC {auc} del modelo {modelo}"
+        assert f"| {auc} |" in resultados, f"docs/resultados.md no muestra el AUC {auc} del modelo {modelo}"

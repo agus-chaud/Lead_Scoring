@@ -125,7 +125,7 @@ Reporte de la corrida completa: [`evals/reportes/2026-10-24_claude-sonnet-5-5.md
    ```text
    ANTHROPIC_API_KEY=tu-key
    ```
-3. Levantar la API (ver [Camino rápido](../README.md#camino-rápido-usar-la-api) en el README de la raíz).
+3. Levantar la API (ver [Camino rápido](../docs/reproducir.md#camino-rápido-usar-la-api) en la guía del proyecto).
 4. Desde `08_agente/`, clasificar el lead de ejemplo:
    ```bash
    # Windows
