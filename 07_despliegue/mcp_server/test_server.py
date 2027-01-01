@@ -45,7 +45,7 @@ async def test_score_lead_envia_un_registro_y_devuelve_score_y_umbral(monkeypatc
     assert recibido["path"] == "/predict"
     assert recibido["body"] == [LEAD]
     salida = json.loads(_text(result))
-    assert salida == {"id": 660737, "score": 0.81, "prediccion": 1, "umbral": 0.5}
+    assert salida == {"id": 660737, "score": 0.81, "prediccion": 1, "umbral": 0.39}
 
 
 async def test_score_lead_sin_id_usa_cero(monkeypatch):
@@ -75,7 +75,7 @@ async def test_score_leads_procesa_un_lote(monkeypatch):
 
     salida = json.loads(_text(result))
     assert [r["id"] for r in salida["resultados"]] == [1, 2]
-    assert salida["umbral"] == 0.5
+    assert salida["umbral"] == 0.39
 
 
 async def test_error_de_validacion_de_la_api_se_explica_en_castellano(monkeypatch):
@@ -164,7 +164,7 @@ async def test_explain_score_llama_a_explain_y_devuelve_los_factores_principales
     assert recibido["path"] == "/explain"
     assert recibido["body"] == [LEAD]
     salida = json.loads(_text(result))
-    assert salida["score"] == 0.153 and salida["umbral"] == 0.5
+    assert salida["score"] == 0.153 and salida["umbral"] == 0.39
     assert [f["variable"] for f in salida["factores_principales"]] == [
         "tiempo_en_site_total", "fuente", "ocupacion",
     ]
@@ -177,6 +177,7 @@ async def test_explain_score_incluye_resumen_y_como_leerlo(monkeypatch):
     salida = json.loads(_text(await server.mcp.call_tool("explain_score", LEAD)))
 
     assert "15,3%" in salida["resumen"]
+    assert "corte para contactar 39%: no llega al corte" in salida["resumen"]
     assert "30,5%" in salida["resumen"]  # the average lead, the baseline of every factor
     assert "tiempo_en_site_total" in salida["resumen"]
     assert salida["score_referencia"] == 0.305

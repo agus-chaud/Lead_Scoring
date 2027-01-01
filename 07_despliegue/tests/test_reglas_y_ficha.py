@@ -37,3 +37,8 @@ def test_la_ficha_menciona_los_maximos_vigentes():
     ficha = reentrenar.FICHA_PATH.read_text(encoding="utf-8")
     assert f"más de {reglas.MAXIMOS['visitas_total']} visitas" in ficha
     assert f"más de {reglas.MAXIMOS['paginas_vistas_visita']} páginas" in ficha
+
+
+def test_la_ficha_menciona_el_corte_vigente():
+    ficha = reentrenar.FICHA_PATH.read_text(encoding="utf-8")
+    assert f"Si el score llega a {reglas.UMBRAL:g}".replace(".", ",") in ficha

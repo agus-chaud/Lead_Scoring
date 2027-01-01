@@ -190,6 +190,8 @@
 
 **Conclusión:** El contrato público es simple y trazable. Los registros con `visitas_total > 30` o `paginas_vistas_visita > 20` devuelven HTTP 422, en vez de ser filtrados silenciosamente por el motor. Cualquier regla comercial futura debe documentar sus umbrales, dueño y evidencia.
 
+**Actualización (01/01/2027):** `prediccion` pasa de 0,5 a 0,39. El 0,5 era convencional; el 0,39 es el corte que deja arriba al 40% de los leads, la capacidad de contacto que supone el proyecto (`03_notebooks/10_Eleccion_del_Corte.ipynb`). Se eligió con validación cruzada. En `validation.pkl` marca al 40% de los leads y alcanza al 81% de los compradores; la precisión baja de 0,806 a 0,768 y el recall sube de 0,764 a 0,814. El score no cambia. Un 1 ahora significa «conviene contactarlo», no «va a comprar».
+
 **Código afectado:** `07_despliegue/api/main.py`, `07_despliegue/api/schemas.py`, `07_despliegue/api/scoring.py`, `07_despliegue/api/test_payload.json`.
 
 ---

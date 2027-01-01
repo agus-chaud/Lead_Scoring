@@ -37,14 +37,14 @@ Sin un criterio objetivo, todos los leads parecen igual de importantes. Eso hace
 - Familia evaluada: **Logistic Regression**, priorizada por su explicabilidad para el equipo comercial. El modelo desplegado agrega **splines** cúbicos (6 nodos) a las 4 variables continuas para capturar efectos no lineales (DEC-019).
 - Configuración: `C=1.2229`, `penalty="l2"`, `solver="saga"`, `max_iter=5000`, entrenada con el 70 % de los leads.
 - ROC AUC medio en validación cruzada (desarrollo): **0,9106** (la logística lineal daba 0,8919).
-- Validación externa (`02_datos/02_Validacion/validation.pkl`, 2.722 leads no vistos): ROC AUC **0,910**, precisión 0,806 y recall 0,764 con el corte 0,5, frente a 0,887, 0,776 y 0,714 de la logística lineal. Detalle en `06_resultados/Modelizacion/evaluacion_validacion.json`.
+- Validación externa (`02_datos/02_Validacion/validation.pkl`, 2.722 leads no vistos): ROC AUC **0,910**, frente a 0,887 de la logística lineal. Con el corte 0,39, precisión 0,768 y recall 0,814. Detalle en `06_resultados/Modelizacion/evaluacion_validacion.json`.
 
 ## Cómo interpretar el resultado
 
 - `score`: probabilidad estimada de compra para un lead. Es una señal continua para ordenar prioridades, no una garantía de conversión.
-- `prediccion`: resultado técnico de aplicar el umbral actual de `0,5` al score.
+- `prediccion`: 1 si el score llega al corte para contactar (`0,39`), 0 si no. Un 1 significa «conviene contactarlo», no «va a comprar».
 
-**Desde qué score conviene contactar.** Este proyecto supone que el equipo puede contactar al **40 % de los leads**. Con esa capacidad el corte es **0,39** y se alcanza al **82 % de los compradores** (validación cruzada). El 40 % es un supuesto, no un dato de un negocio real, y el corte vale para leads en seguimiento. [`03_notebooks/10_Eleccion_del_Corte.ipynb`](03_notebooks/10_Eleccion_del_Corte.ipynb) permite probar otra capacidad y muestra cómo elegir el corte si se conocieran los costos. La API no cambia: `prediccion` sigue usando 0,5.
+**Desde qué score conviene contactar.** Este proyecto supone que el equipo puede contactar al **40 % de los leads**. Con esa capacidad el corte es **0,39** y se alcanza al **82 % de los compradores** (validación cruzada). El 40 % es un supuesto, no un dato de un negocio real, y el corte vale para leads en seguimiento. [`03_notebooks/10_Eleccion_del_Corte.ipynb`](03_notebooks/10_Eleccion_del_Corte.ipynb) permite probar otra capacidad y muestra cómo elegir el corte si se conocieran los costos. El mismo corte lo usan la API, el servidor MCP y el agente.
 
 ## Pipeline productivo
 
@@ -175,7 +175,7 @@ Tests: `cd 07_despliegue/mcp_server && python -m pytest` (MCP) y `cd 07_desplieg
 `08_agente/` agrega un agente en LangGraph que convierte el score en una acción comercial (DEC-020). El código decide cada paso y el LLM solo redacta el «por qué» de la nota. Detalle, decisiones y resultados: [`08_agente/README.md`](08_agente/README.md).
 
 ```text
-Qué hacer: Sumalo a la secuencia de emails y revisalo de nuevo en una semana.
+Qué hacer: No le dediques tiempo de llamada por ahora.
 
 Por qué: Este lead tiene una probabilidad de compra de 33,8%, y lo que más pesa es su puntaje de actividad (15), que multiplica sus chances por 3,17, ...
 
@@ -183,7 +183,7 @@ Tené en cuenta:
 - Parte del puntaje se apoya en estos datos: última actividad y ocupación. A veces se cargan después del primer contacto, así que tomalo con cautela.
 ```
 
-- **Niveles provisionales** (pendientes de aprobación de negocio, DEC-013): `contactar_ya` si el score es ≥ 0,70, `seguimiento` entre 0,30 y 0,70, `descartar` por debajo de 0,30.
+- **Niveles provisionales** (pendientes de aprobación de negocio, AGT-004): `contactar_ya` si el score es ≥ 0,70, `seguimiento` entre 0,39 y 0,70, `descartar` por debajo de 0,39. Los dos primeros suman el 40 % de los leads, la capacidad supuesta.
 - **Acceso al modelo:** solo a través del servidor MCP; el agente no importa el modelo ni recalcula el score.
 - **Evals:** 56 de 56 casos del golden set pasan los checks determinísticos; el juez dio 4,54 de 5 en fidelidad.
 
@@ -193,7 +193,7 @@ Con la API levantada, desde `08_agente/`: `python -m triage --input ejemplos/lea
 
 - Medir conversión, contacto efectivo y tiempo comercial por segmentos de score después de ponerlo operativo.
 - Monitorear drift en variables de entrada, categorías nuevas y distribución de scores.
-- Revisar la calibración y el umbral `0,5` con evidencia de negocio antes de definir reglas comerciales de priorización.
+- Reemplazar el supuesto del 40 % de capacidad, que define el corte `0,39`, por un dato real del equipo comercial.
 - Resolver los pendientes técnicos listados en `decisions.md` (DEC-015, migración a `mcp` 2.x).
 - Aprobar con negocio los umbrales y los textos de acción del agente de triage (`08_agente/decisions.md`, AGT-004 y AGT-026).
 

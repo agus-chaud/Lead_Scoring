@@ -1,17 +1,17 @@
 {
-  "fecha": "2026-10-22",
+  "fecha": "2027-01-01",
   "artefacto_sha256": "580643bc109f9776ffb94003bc811bb81483d3ebc5cab516a0cc904057276098",
   "filas_validacion": 2728,
   "filas_evaluadas": 2722,
   "filas_rechazadas_por_extremos": 6,
-  "umbral": 0.5,
+  "umbral": 0.39,
   "metricas": {
     "roc_auc": 0.9095262258611991,
-    "accuracy": 0.8405584129316679,
-    "precision": 0.8057259713701431,
-    "recall": 0.7635658914728682,
+    "accuracy": 0.8361498897869214,
+    "precision": 0.7678244972577697,
+    "recall": 0.813953488372093,
     "tasa_base": 0.37913299044819987,
-    "proporcion_predicha_compra": 0.35929463629684055,
+    "proporcion_predicha_compra": 0.4019103600293902,
     "top_10pct": {
       "tasa_compra": 0.9705882352941176,
       "compradores_capturados": 0.2558139534883721

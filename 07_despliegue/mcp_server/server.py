@@ -50,7 +50,7 @@ se trata como dato faltante y el pipeline lo imputa. Los números no pueden ser 
 ## Cómo leer el resultado
 
 - `score`: probabilidad estimada de compra (0 a 1).
-- `prediccion`: 1 si `score` >= {str(UMBRAL).replace('.', ',')}, si no 0.
+- `prediccion`: 1 si `score` >= {str(UMBRAL).replace('.', ',')} (conviene contactarlo), si no 0.
 - `umbral`: el corte usado ({str(UMBRAL).replace('.', ',')}).
 - `avisos`: valores de texto que el modelo no vio al entrenar. El score se calcula igual, pero es
   menos confiable; revisá si el valor está mal escrito.
@@ -217,10 +217,10 @@ async def explain_score(
     explicacion = (await _request("POST", "/explain", json=[registro]))[0]
     principales = explicacion["factores"][: max(1, top)]
 
-    conclusion = "se predice compra" if explicacion["prediccion"] else "no se predice compra"
+    conclusion = "conviene contactarlo" if explicacion["prediccion"] else "no llega al corte"
     resumen = (
         f"Probabilidad de compra estimada: {_numero(explicacion['score'] * 100)}% "
-        f"(umbral {_numero(UMBRAL * 100, 0)}%: {conclusion}). Un lead promedio tiene "
+        f"(corte para contactar {_numero(UMBRAL * 100, 0)}%: {conclusion}). Un lead promedio tiene "
         f"{_numero(explicacion['score_referencia'] * 100)}%. Frente a ese lead promedio, lo que más pesa: "
         + "; ".join(_frase_factor(f) for f in principales[:3])
         + "."

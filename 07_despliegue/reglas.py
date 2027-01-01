@@ -11,7 +11,8 @@ from pathlib import Path
 import pandas as pd
 
 _REGLAS = json.loads((Path(__file__).resolve().parent / "reglas.json").read_text(encoding="utf-8"))
-# Conventional cut for `prediccion`; it is not calibrated with business costs.
+# Contact cut for `prediccion`: it fits a team that can contact 40% of the leads, an assumption
+# (DEC-013, 03_notebooks/10_Eleccion_del_Corte.ipynb).
 UMBRAL: float = _REGLAS["umbral_prediccion"]
 # A lead above any of these values is rejected (DEC-005).
 MAXIMOS: dict[str, float] = _REGLAS["maximos"]

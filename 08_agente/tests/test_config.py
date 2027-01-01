@@ -9,6 +9,7 @@ from tests.fakes import FakeLLM, FakeScoring
 from triage import config
 from triage.config import cargar_ajustes
 from triage.graph import triage_lead
+from triage.guardrails_entrada import REGLAS_PATH
 
 LEAD = {"id": 660737, "origen": "API", "no_enviar_email": "No", "descarga_lm": "No",
         "tiempo_en_site_total": 120, "ult_actividad": "Email Opened"}
@@ -21,6 +22,12 @@ def _archivo(tmp_path, **ajustes):
     ruta = tmp_path / "umbrales.json"
     ruta.write_text(json.dumps({"acciones": ACCIONES, **ajustes}), encoding="utf-8")
     return ruta
+
+
+def test_follow_up_starts_at_the_cut_the_api_uses_to_recommend_contact():
+    reglas = json.loads(REGLAS_PATH.read_text(encoding="utf-8"))
+
+    assert cargar_ajustes().umbral_seguimiento == reglas["umbral_prediccion"]
 
 
 async def test_changing_the_file_changes_the_level_and_the_action_without_touching_code(tmp_path):

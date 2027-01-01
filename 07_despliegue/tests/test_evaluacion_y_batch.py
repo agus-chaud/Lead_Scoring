@@ -25,7 +25,7 @@ def _cargar(ruta: Path, nombre: str):
     return modulo
 
 
-def test_las_metricas_se_calculan_con_el_corte_de_0_5():
+def test_las_metricas_se_calculan_con_el_corte_para_contactar():
     evaluacion = _cargar(EVALUACION, "evaluacion")
     y = np.array([1, 1, 0, 0, 1, 0, 0, 0, 1, 0])
     score = np.array([0.9, 0.8, 0.7, 0.2, 0.4, 0.1, 0.3, 0.2, 0.6, 0.5])
@@ -33,9 +33,9 @@ def test_las_metricas_se_calculan_con_el_corte_de_0_5():
     m = evaluacion.calcular_metricas(y, score)
 
     assert m["roc_auc"] == pytest.approx(21 / 24)  # 21 of 24 buyer/non-buyer pairs ordered correctly
-    assert m["accuracy"] == pytest.approx(0.7)
-    assert m["precision"] == pytest.approx(0.6)  # predicted 1: .9 .8 .7 .6 .5 -> 3 buyers of 5
-    assert m["recall"] == pytest.approx(0.75)  # 3 of 4 buyers found
+    assert m["accuracy"] == pytest.approx(0.8)
+    assert m["precision"] == pytest.approx(4 / 6)  # predicted 1: .9 .8 .7 .6 .5 .4 -> 4 buyers of 6
+    assert m["recall"] == pytest.approx(1.0)  # the 4 buyers found
     assert m["tasa_base"] == pytest.approx(0.4)
 
 

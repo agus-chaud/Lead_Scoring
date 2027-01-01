@@ -1,5 +1,5 @@
 {
-  "umbral_prediccion": 0.5,
+  "umbral_prediccion": 0.39,
   "maximos": {
     "visitas_total": 30,
     "paginas_vistas_visita": 20

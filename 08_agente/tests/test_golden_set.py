@@ -1,6 +1,7 @@
 """Golden set (S10): built by a deterministic script from validation.pkl, versioned as JSON."""
 from __future__ import annotations
 
+import copy
 import json
 
 import pytest
@@ -59,5 +60,15 @@ def test_adversarial_text_is_listed_as_forbidden_in_the_note(golden):
                 assert texto in json.dumps(caso["lead"], ensure_ascii=False), caso["id_caso"]
 
 
+def _separar_scores(golden_set):
+    """The last decimals of a score depend on the operating system; the rest must match exactly."""
+    resto = copy.deepcopy(golden_set)
+    scores = [c["esperado"].pop("score") for c in resto["casos"] if "score" in c["esperado"]]
+    return resto, scores
+
+
 def test_versioned_file_matches_the_script(golden):
-    assert json.loads(RUTA_GOLDEN_SET.read_text(encoding="utf-8")) == golden
+    versionado = json.loads(RUTA_GOLDEN_SET.read_text(encoding="utf-8"))
+
+    assert _separar_scores(versionado)[1] == pytest.approx(_separar_scores(golden)[1], abs=1e-9)
+    assert _separar_scores(versionado)[0] == _separar_scores(golden)[0]

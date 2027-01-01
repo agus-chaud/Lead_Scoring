@@ -22,7 +22,7 @@ async def test_happy_path_returns_level_and_llm_note():
 
 
 @pytest.mark.parametrize(("score", "nivel"), [
-    (0.70, "contactar_ya"), (0.6999, "seguimiento"), (0.30, "seguimiento"), (0.2999, "descartar"),
+    (0.70, "contactar_ya"), (0.6999, "seguimiento"), (0.39, "seguimiento"), (0.3899, "descartar"),
 ])
 async def test_level_follows_provisional_thresholds(score, nivel):
     resultado = await triage_lead(LEAD, scoring=FakeScoring(score=score), llm=FakeLLM())
