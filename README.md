@@ -44,7 +44,7 @@ Sin un criterio objetivo, todos los leads parecen igual de importantes. Eso hace
 - `score`: probabilidad estimada de compra para un lead. Es una señal continua para ordenar prioridades, no una garantía de conversión.
 - `prediccion`: resultado técnico de aplicar el umbral actual de `0,5` al score.
 
-**Desde qué score conviene contactar.** Conviene cuando `score > costo del contacto / ganancia de una venta`. Por ejemplo, si contactar cuesta 10 y una venta deja 100, el corte es 0,10: se contacta al 65 % de los leads y se alcanza al 96 % de los compradores. Los costos son supuestos para el ejemplo; se cambian al principio de [`03_notebooks/10_Corte_por_Costos.ipynb`](03_notebooks/10_Corte_por_Costos.ipynb).
+**Desde qué score conviene contactar.** Este proyecto supone que el equipo puede contactar al **40 % de los leads**. Con esa capacidad el corte es **0,39** y se alcanza al **82 % de los compradores** (validación cruzada). El 40 % es un supuesto, no un dato de un negocio real, y el corte vale para leads en seguimiento. [`03_notebooks/10_Eleccion_del_Corte.ipynb`](03_notebooks/10_Eleccion_del_Corte.ipynb) permite probar otra capacidad y muestra cómo elegir el corte si se conocieran los costos. La API no cambia: `prediccion` sigue usando 0,5.
 
 ## Pipeline productivo
 
