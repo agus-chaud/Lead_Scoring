@@ -38,6 +38,26 @@ VARIABLES = [
 # Variables whose leakage could not be ruled out (DEC-014).
 VARIABLES_SENSIBLES = ["ult_actividad", "ocupacion"]
 _EPS = 1e-6
+# Categories present in the training data; the triage agent reads the same file.
+CATEGORIAS = json.loads((BASE_DIR / "categorias.json").read_text(encoding="utf-8"))
+_ACEPTADOS = {campo: {*valores, "Desconocido"} for campo, valores in CATEGORIAS.items()}  # pipeline's own fill
+_ACEPTADOS["fuente"].add("google")  # the pipeline unifies it with "Google"
+
+
+def campos_no_reconocidos(lead: dict) -> list[str]:
+    """Categorical fields whose value the model never saw."""
+    return [
+        campo for campo, aceptados in _ACEPTADOS.items()
+        if not pd.isna(lead.get(campo)) and lead[campo] not in aceptados
+    ]
+
+
+def avisos_no_reconocidos(lead: dict) -> list[str]:
+    # The received text is not repeated: the MCP server passes these warnings on to an LLM.
+    return [
+        f"El valor de `{campo}` no aparece en los datos de entrenamiento: el score es menos confiable."
+        for campo in campos_no_reconocidos(lead)
+    ]
 
 
 def _variable_de(nombre_transformado: str) -> str:
@@ -158,6 +178,7 @@ def explicar_df(df: pd.DataFrame) -> list[dict]:
                     "variables_sensibles_leakage": [
                         v for v in VARIABLES_SENSIBLES if valores[v] is not None
                     ],
+                    "valores_no_reconocidos": campos_no_reconocidos(valores),
                 },
             }
         )

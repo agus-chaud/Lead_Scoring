@@ -1,0 +1,78 @@
+{
+  "origen": [
+    "API",
+    "Landing Page Submission",
+    "Lead Add Form",
+    "Lead Import"
+  ],
+  "fuente": [
+    "Google",
+    "Direct Traffic",
+    "Chat",
+    "Organic Search",
+    "Reference",
+    "Referral Sites",
+    "Facebook",
+    "bing",
+    "Live Chat",
+    "Press_Release",
+    "Click2call",
+    "Pay per Click Ads",
+    "Social Media",
+    "youtubechannel"
+  ],
+  "no_enviar_email": [
+    "Yes",
+    "No"
+  ],
+  "ult_actividad": [
+    "Email Opened",
+    "SMS Sent",
+    "Chat Conversation",
+    "Page Visited on Website",
+    "Converted to Lead",
+    "Email Bounced",
+    "Email Link Clicked",
+    "Form Submitted on Website",
+    "Unreachable",
+    "Unsubscribed",
+    "Had a Phone Conversation",
+    "Approached upfront",
+    "View in browser link Clicked",
+    "Email Marked Spam",
+    "Visited Booth in Tradeshow"
+  ],
+  "ambito": [
+    "Select",
+    "Finance Management",
+    "Marketing Management",
+    "Human Resource Management",
+    "Operations Management",
+    "Business Administration",
+    "IT Projects Management",
+    "Supply Chain Management",
+    "Banking, Investment And Insurance",
+    "Media and Advertising",
+    "Travel and Tourism",
+    "International Business",
+    "Healthcare Management",
+    "Hospitality Management",
+    "E-COMMERCE",
+    "Retail Management",
+    "Rural and Agribusiness",
+    "E-Business",
+    "Services Excellence"
+  ],
+  "ocupacion": [
+    "Unemployed",
+    "Working Professional",
+    "Student",
+    "Other",
+    "Housewife",
+    "Businessman"
+  ],
+  "descarga_lm": [
+    "Yes",
+    "No"
+  ]
+}

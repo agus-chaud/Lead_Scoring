@@ -40,7 +40,6 @@ Por qué se tomó cada decisión, el código ya explica qué se hizo.
 |---|---|
 | Aplicar DEC-015 en `04_Transformacion` y repetir la cadena 04 → 05 → 07 → 08, luego `01_reentrenamiento.py`, `generar_referencia` y `03_evaluar_validacion.py` (regenera `preprocesador.joblib`, `01_reglas_categorias.json`, el artefacto y la API) | feature-engineering |
 | Calibrar el corte `0,5` con costo y beneficio del contacto comercial | negocio |
-| `POST /predict` con lista vacía lanza `KeyError` y acepta `visitas_total` negativo (defectos previos, no corregidos) | api |
 | Migrar el servidor MCP a `mcp` 2.x (`FastMCP` pasó a `MCPServer`; hoy fijado en `mcp==1.30.0`) | mcp |
 
 ---
@@ -75,7 +74,7 @@ Por qué se tomó cada decisión, el código ya explica qué se hizo.
 
 **DEC-012 — Búsqueda de reentrenamiento.** Se reentrenará con LogisticRegression y búsqueda aleatoria de C y penalización L1/L2. **Por qué:** anking_modelos.csv contiene solo configuraciones logísticas; no se inventan familias sin evidencia comparativa. **Regla:** incorporar nuevas familias únicamente después de evaluarlas y persistir su ranking.
 
-**DEC-013 — API REST de scoring.** Se expone `POST /predict` en FastAPI con entrada en lista JSON y salida `id`, `score` y `prediccion`; no se incorpora segmentación HOT/WARM/COLD. **Por qué:** se prioriza un contrato simple, trazable y alineado con el motor productivo. **Regla:** rechazar con HTTP 422 los registros que superen los extremos aprobados, para evitar que una fila quede sin respuesta silenciosamente.
+**DEC-013 — API REST de scoring.** Se expone `POST /predict` en FastAPI con entrada en lista JSON y salida `id`, `score` y `prediccion`; no se incorpora segmentación HOT/WARM/COLD. **Por qué:** se prioriza un contrato simple, trazable y alineado con el motor productivo. **Regla:** rechazar con HTTP 422 los registros que superen los extremos aprobados, para evitar que una fila quede sin respuesta silenciosamente. También se rechazan la lista vacía y los números negativos; una categoría que no está en `api/categorias.json` se puntúa igual y agrega un texto en `avisos`.
 
 **DEC-014 — Lectura bivariante y auditoría de leakage.** Se incorporó al EDA el análisis bivariante contra `compra` y se auditaron `ult_actividad` (IV 0,78) y `ocupacion` (IV 0,94), que superan el IV de 0,5 usado como alerta de leakage. Quitar `ult_actividad` baja el ROC AUC de CV de 0,8947 a 0,8581, quitar `ocupacion` a 0,8799 y quitar ambas a 0,8376. Se mantienen ambas variables bajo el supuesto de scoring durante el seguimiento. **Por qué:** `ocupacion` y `SMS Sent` conservan su señal dentro de estratos de engagement y de origen, pero esos controles no distinguen señal legítima de fuga; sin fecha ni acceso a negocio el riesgo no puede descartarse. **Regla:** ante variables con IV o AUC extremo, medir la dependencia del modelo (ablación), documentar el supuesto de momento de scoring y reportar el AUC conservador junto al AUC base.
 

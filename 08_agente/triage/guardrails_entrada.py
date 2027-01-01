@@ -7,36 +7,18 @@ repeated. Impossible numbers reject the lead. Unknown fields are dropped.
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
-# Layer 1: values present in 02_datos/03_Entrenamiento/01_train_tablon_integrado.pkl.
+# Layer 1: values seen in training. The API owns the list, so both apply the same one.
+CATEGORIAS_PATH = Path(__file__).resolve().parents[2] / "07_despliegue" / "api" / "categorias.json"
 CATEGORIAS_ENTRENAMIENTO: dict[str, tuple[str, ...]] = {
-    "origen": ("API", "Landing Page Submission", "Lead Add Form", "Lead Import"),
-    "fuente": (
-        "Google", "Direct Traffic", "Chat", "Organic Search", "Reference", "Referral Sites",
-        "Facebook", "bing", "Live Chat", "Press_Release", "Click2call", "Pay per Click Ads",
-        "Social Media", "youtubechannel",
-    ),
-    "no_enviar_email": ("Yes", "No"),
-    "ult_actividad": (
-        "Email Opened", "SMS Sent", "Chat Conversation", "Page Visited on Website",
-        "Converted to Lead", "Email Bounced", "Email Link Clicked", "Form Submitted on Website",
-        "Unreachable", "Unsubscribed", "Had a Phone Conversation", "Approached upfront",
-        "View in browser link Clicked", "Email Marked Spam", "Visited Booth in Tradeshow",
-    ),
-    "ambito": (
-        "Select", "Finance Management", "Marketing Management", "Human Resource Management",
-        "Operations Management", "Business Administration", "IT Projects Management",
-        "Supply Chain Management", "Banking, Investment And Insurance", "Media and Advertising",
-        "Travel and Tourism", "International Business", "Healthcare Management",
-        "Hospitality Management", "E-COMMERCE", "Retail Management", "Rural and Agribusiness",
-        "E-Business", "Services Excellence",
-    ),
-    "ocupacion": ("Unemployed", "Working Professional", "Student", "Other", "Housewife", "Businessman"),
-    "descarga_lm": ("Yes", "No"),
+    campo: tuple(valores)
+    for campo, valores in json.loads(CATEGORIAS_PATH.read_text(encoding="utf-8")).items()
 }
 
 # Layer 3: real values the model never saw. "blog", "Email Received" and "Resubscribed to emails"

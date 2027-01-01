@@ -27,7 +27,7 @@ VARIABLES_DOC = """\
 # Variables de entrada del scoring de leads
 
 Todas son opcionales salvo `id` (si no se informa, se usa 0). Un campo ausente
-se trata como dato faltante y el pipeline lo imputa.
+se trata como dato faltante y el pipeline lo imputa. Los números no pueden ser negativos.
 
 | Campo | Tipo | Notas |
 |---|---|---|
@@ -50,6 +50,8 @@ se trata como dato faltante y el pipeline lo imputa.
 - `score`: probabilidad estimada de compra (0 a 1).
 - `prediccion`: 1 si `score` >= 0,5, si no 0.
 - `umbral`: el corte usado (0,5).
+- `avisos`: valores de texto que el modelo no vio al entrenar. El score se calcula igual, pero es
+  menos confiable; revisá si el valor está mal escrito.
 
 ## Advertencia sobre `ult_actividad` y `ocupacion`
 
@@ -114,7 +116,8 @@ async def score_lead(
     """Calcula la probabilidad de compra de UN lead con el modelo de scoring.
 
     Informá los datos que tengas; los que falten se tratan como faltantes.
-    Devuelve `score` (probabilidad 0-1), `prediccion` (1 si score >= umbral) y `umbral`.
+    Devuelve `score` (probabilidad 0-1), `prediccion` (1 si score >= umbral), `umbral` y
+    `avisos` (valores que el modelo no vio al entrenar).
     Consultá el recurso leadscoring://variables para el significado de cada campo.
     """
     registro = _build_record(
@@ -163,6 +166,11 @@ def _avisos(banderas: dict[str, list[str]]) -> list[str]:
             f"{', '.join(banderas['variables_sensibles_leakage'])}: el rendimiento del modelo depende "
             "bastante de esta variable y no se descarta que refleje información posterior al contacto comercial "
             "(posible leakage, DEC-014)."
+        )
+    if banderas.get("valores_no_reconocidos"):
+        avisos.append(
+            f"{', '.join(banderas['valores_no_reconocidos'])}: el valor recibido no aparece en los datos "
+            "de entrenamiento, así que el resultado es menos confiable."
         )
     return avisos
 
