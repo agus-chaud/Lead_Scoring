@@ -56,6 +56,8 @@ Sin modelo, compra el 38 %. El modelo temprano es un análisis y no está desple
 - `score`: probabilidad estimada de compra para un lead. Es una señal continua para ordenar prioridades, no una garantía de conversión.
 - `prediccion`: resultado técnico de aplicar el umbral actual de `0,5` al score.
 
+**Desde qué score conviene contactar.** Este proyecto supone que el equipo puede contactar al **40 % de los leads**. Con esa capacidad el corte es **0,39** y se alcanza al **82 % de los compradores** (validación cruzada). El 40 % es un supuesto, no un dato de un negocio real, y el corte vale para leads en seguimiento. [`03_notebooks/10_Eleccion_del_Corte.ipynb`](03_notebooks/10_Eleccion_del_Corte.ipynb) permite probar otra capacidad y muestra cómo elegir el corte si se conocieran los costos. La API no cambia: `prediccion` sigue usando 0,5.
+
 ## Pipeline productivo
 
 El flujo de producción es:
