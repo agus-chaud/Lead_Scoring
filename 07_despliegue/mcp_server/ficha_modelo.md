@@ -12,7 +12,7 @@ Un modelo que estima la **probabilidad de que un lead termine comprando**. Sirve
 
 ## Cómo calcula el resultado
 
-Es una **regresión logística con splines**. Cada dato del lead suma o resta "puntos" a favor de la compra. El modelo combina todos esos puntos y los convierte en una probabilidad entre 0 y 1 (el `score`). Si el score llega a 0,5, la `prediccion` es 1.
+Es una **regresión logística con splines**. Cada dato del lead suma o resta "puntos" a favor de la compra. El modelo combina todos esos puntos y los convierte en una probabilidad entre 0 y 1 (el `score`). Si el score llega a 0,39, la `prediccion` es 1: conviene contactarlo.
 
 En los 4 datos numéricos continuos (tiempo en el sitio, páginas vistas por visita y los dos scores de marketing automation), los puntos no crecen en línea recta: siguen una curva suave (splines), que puede subir, frenarse o bajar según el tramo del valor. Por ejemplo, pasar de 0 a algunos segundos en el sitio no pesa lo mismo que pasar de mucho a muchísimo tiempo. El resto de los datos funciona igual que en una regresión logística común.
 
@@ -20,12 +20,15 @@ Configuración actual: penalización L2, C = 1,22, splines cúbicos con 6 nodos.
 
 ## Qué tan bien funciona
 
+<!-- cifras:inicio (las escribe 07_despliegue/reentrenar.py) -->
 Medido una sola vez sobre 2.722 leads que el modelo nunca vio (el 30% reservado para validar):
 
-- **Capacidad de ordenar (AUC): 0,910.** Si tomás un lead que compró y uno que no, el modelo le da más score al comprador el 91,0% de las veces. Durante el desarrollo, con validación cruzada, había dado 0,911: los dos números son consistentes.
+- **Capacidad de ordenar (AUC): 0,910.** Si tomás un lead que compró y uno que no, el modelo le da más score al comprador el 91,0% de las veces. Durante el desarrollo, con validación cruzada, había dado 0,911.
 - **Si se prioriza por score:** entre el 10% de leads con más score compra el 97% y se capturan el 26% de todos los compradores. En el 20% superior compra el 92% (48% de los compradores). En el 30% superior compra el 85% (67% de los compradores). Sin modelo, compra el 37,9%.
-- **Con el corte en 0,5:** acierta 84 de cada 100 leads. De cada 100 que marca como compradores, 81 compran (precisión). De cada 100 compradores reales, detecta 76 (recall).
-- **Contra el modelo anterior** (regresión logística sin splines), sobre los mismos leads: el AUC sube de 0,887 a 0,910 y el recall de 71 a 76 de cada 100 compradores.
+- **Con el corte en 0,39:** acierta 84 de cada 100 leads. De cada 100 que marca como compradores, 77 compran (precisión). De cada 100 compradores reales, detecta 81 (recall).
+<!-- cifras:fin -->
+
+- **Contra el modelo anterior** (regresión logística sin splines), sobre los mismos leads: el AUC sube de 0,887 a 0,910 y el recall de 71 a 76 de cada 100 compradores (los dos con el corte 0,5).
 
 El modelo desplegado se entrenó solo con el 70% de los datos, así que estas cifras no están contaminadas por haber visto los leads evaluados.
 
@@ -53,7 +56,7 @@ Según el análisis exploratorio, separan mejor a compradores de no compradores 
 - **Es correlación, no causa.** Que una variable suba el score no significa que cambiarla haga comprar a ese lead.
 - **Faltantes frecuentes.** Los scores de marketing automation faltan en el 46% de los leads (suelen ser leads nuevos), y la ocupación en el 30%. Con muchos datos vacíos el score es menos confiable.
 - **Campos que nunca faltaron al entrenar.** Origen, aceptación de emails y descarga del material siempre venían completos. Si llegan vacíos, el modelo los trata como la categoría de referencia (origen API o Lead Add Form, que codifican igual; "No" en los otros dos), y el tiempo en el sitio vacío se reemplaza por la mediana. El resultado en esos casos es una estimación sin respaldo en los datos de entrenamiento.
-- **El corte 0,5 no está calibrado con evidencia de negocio.** Es un valor convencional. Todavía no se midió qué corte conviene según costo y beneficio del contacto comercial.
+- **El corte 0,39 depende de un supuesto.** Se eligió para un equipo que puede contactar al 40% de los leads, que no es un dato de un negocio real. Con otra capacidad, el corte cambia. Una `prediccion` de 1 no significa que el lead vaya a comprar: cerca del corte compra alrededor del 40%.
 - **Las curvas no se extienden más allá de lo visto.** Fuera del rango de valores de entrenamiento, el aporte de un dato numérico queda fijo en el del borde de la curva. Además, algunas formas de la curva pueden no ser intuitivas: por ejemplo, 0 páginas vistas por visita sube el score respecto de un lead típico. Refleja un patrón de los datos históricos, no una regla de negocio.
 - **Categorías muy raras son inestables.** Por ejemplo, `Housewife` tiene pocos casos (DEC-015 propone agruparlas y sigue pendiente).
 - **Datos de un solo origen.** El modelo aprendió de un único conjunto histórico; si cambia el perfil de los leads, hay que revisarlo y reentrenarlo.

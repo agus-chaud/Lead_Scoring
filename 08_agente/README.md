@@ -29,15 +29,15 @@ Que el vendedor reciba, para cada lead, qué hacer y una explicación breve que 
 
 1. **Validar:** allowlist en tres capas, numéricos estrictos y campos inventados descartados. Si falta un dato crítico, se pide y el lead se puntúa igual, marcado como provisional.
 2. **Puntuar y explicar:** dos llamadas al servidor MCP (`score_lead`, `explain_score`). Si los dos scores no coinciden, el agente se detiene.
-3. **Decidir:** el código asigna el nivel con los umbrales de `umbrales.json` (`contactar_ya` ≥ 0,70, `seguimiento` 0,30–0,70, `descartar` < 0,30).
+3. **Decidir:** el código asigna el nivel con los umbrales de `umbrales.json` (`contactar_ya` ≥ 0,70, `seguimiento` 0,39–0,70, `descartar` < 0,39).
 4. **Redactar:** el LLM escribe solo el «por qué», con los números ya formateados por el código.
 5. **Revisar:** un guardrail rechaza números, variables o niveles que no estén en los datos. Hay un reintento y, si vuelve a fallar, una nota de plantilla.
 6. **Armar la nota:** el código agrega «Qué hacer», los datos a pedir y los avisos traducidos.
 
-Ejemplo real (`python -m triage --input ejemplos/lead.json`):
+Ejemplo (`python -m triage --input ejemplos/lead.json`). El «por qué» es de una corrida real del 24/10/2026; «Qué hacer» ya refleja el corte 0,39:
 
 ```text
-Qué hacer: Sumalo a la secuencia de emails y revisalo de nuevo en una semana.
+Qué hacer: No le dediques tiempo de llamada por ahora.
 
 Por qué: Este lead tiene una probabilidad de compra de 33,8%, y lo que más pesa es su puntaje de actividad (15), que multiplica sus chances por 3,17, y su última actividad (Page Visited on Website), que divide sus chances por 2,21. También influyen las páginas vistas por visita (0), que multiplican sus chances por 2,08.
 
@@ -81,7 +81,7 @@ Tené en cuenta:
 
 | Área | Hallazgo | Interpretación |
 |---|---|---|
-| Checks determinísticos (corrida completa) | 56/56 casos | El agente es correcto en todas las categorías, incluidos rechazos, ataques y casos al borde de los umbrales |
+| Checks determinísticos (corrida completa, con el corte anterior de 0,30) | 56/56 casos | El agente es correcto en todas las categorías, incluidos rechazos, ataques y casos al borde de los umbrales |
 | Notas en plantilla (corrida completa) | 0/50 | El guardrail de salida no rechaza notas correctas |
 | Juez: fidelidad (corrida completa) | 4,54 / 5 | Las notas no inventan datos; marcó 3 interpretaciones sin respaldo |
 | Juez: claridad y «accionable» (corrida completa) | 3,36 y 3,14 / 5 | Medido antes de AGT-026 y AGT-027 |
@@ -149,6 +149,7 @@ Reporte de la corrida completa: [`evals/reportes/2026-10-24_claude-sonnet-5-5.md
 ## Limitaciones y próximos pasos
 
 - Los umbrales y los textos de «Qué hacer» son provisionales hasta que los apruebe el equipo comercial.
+- El golden set se regeneró con el corte 0,39, pero falta repetir las evals con el LLM.
 - Falta una corrida completa de evals que confirme la mejora de claridad y «accionable» (hoy medida en 3 casos).
 - OpenAI y Gemini están implementados, pero no probados contra sus APIs.
 - La nota no traduce los valores de las categorías (por ejemplo, `SMS Sent`) ni da la unidad del tiempo en el sitio.

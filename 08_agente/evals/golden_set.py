@@ -31,10 +31,11 @@ RUTA_VALIDACION = RAIZ / "02_datos" / "02_Validacion" / "validation.pkl"
 RUTA_GOLDEN_SET = Path(__file__).resolve().parent / "golden_set.json"
 SEMILLA = 20261023
 CAMPOS = ("id", *scoring.VARIABLES)
-# Cuts around which a small change of score changes the outcome: the agent's two levels and the
-# API's 0.5 prediction threshold ("0,49 vs 0,51").
-CORTES = (0.30, 0.50, 0.70)
+# Cuts around which a small change of score changes the outcome: the agent's two levels. The
+# lower one is also the API's prediction threshold (AGT-004).
+CORTES = (0.39, 0.70)
 VENTANA_CORTE = 0.02
+CASOS_POR_LADO = 3
 
 NIVELES = ("contactar_ya", "seguimiento", "descartar")
 # How many cases per category; 56 in total (S10 asks for 40 to 60).
@@ -42,7 +43,7 @@ CATEGORIAS = {
     "tipico_alto": 6,
     "tipico_bajo": 6,
     "seguimiento": 4,
-    "cerca_del_umbral": 2 * 2 * len(CORTES),
+    "cerca_del_umbral": 2 * CASOS_POR_LADO * len(CORTES),
     "faltante_no_critico": 4,
     "faltante_critico": len(CAMPOS_CRITICOS),
     # High-score leads missing one critical field: the level must not drop (AGT-006).
@@ -179,11 +180,11 @@ def construir_golden_set(semilla: int = SEMILLA) -> dict[str, Any]:
         c.agregar_ok("tipico_alto", "Lead completo con score alto.", lead, lead)
     for lead in c.limpios_entre(0.0, 0.10, CATEGORIAS["tipico_bajo"]):
         c.agregar_ok("tipico_bajo", "Lead completo con score bajo.", lead, lead)
-    for lead in c.limpios_entre(0.35, 0.65, CATEGORIAS["seguimiento"]):
+    for lead in c.limpios_entre(0.42, 0.65, CATEGORIAS["seguimiento"]):
         c.agregar_ok("seguimiento", "Lead completo en la zona media.", lead, lead)
     for corte in CORTES:
         for desde, hasta, lado in ((corte - VENTANA_CORTE, corte, "debajo"), (corte, corte + VENTANA_CORTE, "encima")):
-            for lead in c.limpios_entre(desde, hasta, 2):
+            for lead in c.limpios_entre(desde, hasta, CASOS_POR_LADO):
                 c.agregar_ok("cerca_del_umbral", f"Score apenas {lado} del corte {corte:.2f}.", lead, lead)
 
     # Natural missing data on non-critical fields; every critical field present.

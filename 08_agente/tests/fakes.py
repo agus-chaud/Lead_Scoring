@@ -32,12 +32,12 @@ class FakeScoring:
         if self._error:
             raise ScoringError(self._error)
         return {"id": lead["id"], "score": self._score,
-                "prediccion": int(self._score >= 0.5), "avisos": [], "umbral": 0.5}
+                "prediccion": int(self._score >= 0.39), "avisos": [], "umbral": 0.39}
 
     async def explain(self, lead: dict[str, Any]) -> dict[str, Any]:
         self.calls.append("explain")
         return {"id": lead["id"], "score": self._explain_score,
-                "prediccion": int(self._explain_score >= 0.5), "umbral": 0.5,
+                "prediccion": int(self._explain_score >= 0.39), "umbral": 0.39,
                 "score_referencia": 0.292, "resumen": self._resumen,
                 "factores_principales": list(self._factores), "variables_no_mostradas": 0,
                 "avisos": list(self._avisos), "como_leerlo": "Guía de prueba."}

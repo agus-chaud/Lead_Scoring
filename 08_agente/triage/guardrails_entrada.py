@@ -55,7 +55,8 @@ SINONIMOS_SI_NO = {
 VACIOS = {"", "desconocido", "null", "none", "nan", "n/a", "na", "-"}
 
 # Upper bounds the API also enforces (outliers, possible bots); every number must be >= 0.
-MAXIMOS = {"visitas_total": 30, "paginas_vistas_visita": 20}
+REGLAS_PATH = CATEGORIAS_PATH.parents[1] / "reglas.json"
+MAXIMOS: dict[str, float] = json.loads(REGLAS_PATH.read_text(encoding="utf-8"))["maximos"]
 CAMPOS_NUMERICOS = (
     "visitas_total", "tiempo_en_site_total", "paginas_vistas_visita", "score_actividad", "score_perfil",
 )

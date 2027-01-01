@@ -190,6 +190,8 @@
 
 **Conclusión:** El contrato público es simple y trazable. Los registros con `visitas_total > 30` o `paginas_vistas_visita > 20` devuelven HTTP 422, en vez de ser filtrados silenciosamente por el motor. Cualquier regla comercial futura debe documentar sus umbrales, dueño y evidencia.
 
+**Actualización (01/01/2027):** `prediccion` pasa de 0,5 a 0,39. El 0,5 era convencional; el 0,39 es el corte que deja arriba al 40% de los leads, la capacidad de contacto que supone el proyecto (`03_notebooks/10_Eleccion_del_Corte.ipynb`). Se eligió con validación cruzada. En `validation.pkl` marca al 40% de los leads y alcanza al 81% de los compradores; la precisión baja de 0,806 a 0,768 y el recall sube de 0,764 a 0,814. El score no cambia. Un 1 ahora significa «conviene contactarlo», no «va a comprar».
+
 **Código afectado:** `07_despliegue/api/main.py`, `07_despliegue/api/schemas.py`, `07_despliegue/api/scoring.py`, `07_despliegue/api/test_payload.json`.
 
 ---
@@ -270,9 +272,11 @@
 
 **Por qué la descartamos:** Duplicar el modelo crearía una segunda fuente de verdad que se desalinea (como ocurrió entre notebooks y producción, DEC-016). Un LLM que calcule el score no es auditable.
 
-**Conclusión:** La versión de `mcp` queda fijada en 1.30.0 porque la 2.x renombró `FastMCP` a `MCPServer`; el servidor declara `httpx` porque el SDK ya no lo incluye. El umbral 0,5 está duplicado en `server.py` y en `api/scoring.py`. La ficha del modelo se mantiene a mano: las cifras de rendimiento no se actualizan solas. Tras cada reentrenamiento hay que ejecutar `03_evaluar_validacion.py` y copiar AUC, precisión, recall y top-k a la ficha. Dos tests lo vigilan: `test_ficha.py` compara los parámetros con el modelo real, y `test_evaluacion_y_batch.py` falla si `evaluacion_validacion.json` es de otro artefacto o si la ficha muestra un AUC, una precisión o un recall distintos a los del JSON.
+**Conclusión:** La versión de `mcp` queda fijada en 1.30.0 porque la 2.x renombró `FastMCP` a `MCPServer`; el servidor declara `httpx` porque el SDK ya no lo incluye. El umbral 0,5 está duplicado en `server.py` y en `api/scoring.py`. La ficha del modelo se mantiene a mano: las cifras de rendimiento no se actualizan solas. Tras cada reentrenamiento hay que ejecutar `03_evaluar_validacion.py` y copiar AUC, precisión, recall y top-k a la ficha. (Desde el 31/12/2026 ya no aplica; ver la actualización.) Dos tests lo vigilan: `test_ficha.py` compara los parámetros con el modelo real, y `test_evaluacion_y_batch.py` falla si `evaluacion_validacion.json` es de otro artefacto o si la ficha muestra un AUC, una precisión o un recall distintos a los del JSON.
 
-**Código afectado:** `07_despliegue/mcp_server/`.
+**Actualización (31/12/2026), reglas y reentrenamiento unificados:** El corte de `prediccion` y los máximos aceptados estaban copiados en los scripts, la API, el servidor MCP y el agente. Ahora viven en `07_despliegue/reglas.json`, que leen todos; el servidor MCP y el agente leen solo los valores, sin importar código del modelo. La API usa el artefacto de `07_despliegue/` y se eliminó su copia. `reentrenar.py` reemplaza los cuatro comandos manuales y escribe las cifras de la ficha entre marcas.
+
+**Código afectado:** `07_despliegue/mcp_server/`, `07_despliegue/reglas.json`, `07_despliegue/reglas.py`, `07_despliegue/reentrenar.py`.
 
 ## DEC-019: Regresión logística con splines en producción
 

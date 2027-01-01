@@ -220,7 +220,7 @@ def escribir_reporte(meta: dict[str, Any], filas: list[dict[str, Any]], carpeta:
 
 async def _main(args: argparse.Namespace) -> None:
     golden = json.loads(RUTA_GOLDEN_SET.read_text(encoding="utf-8"))
-    sha = hashlib.sha256((API_DIR / "artefacto_pipeline.pkl").read_bytes()).hexdigest()
+    sha = hashlib.sha256((API_DIR.parent / "artefacto_pipeline.pkl").read_bytes()).hexdigest()
     if sha != golden["artefacto_sha256"]:
         raise SystemExit("El modelo cambió desde que se armó el golden set: regeneralo con "
                          "`python -m evals.golden_set` antes de evaluar.")
