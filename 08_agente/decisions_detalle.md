@@ -77,7 +77,9 @@ Con estos cortes, `contactar_ya` abarca ~25% de los leads con ~89% de compra; `s
 
 **Conclusión:** Nunca justificar un nivel con la `prediccion` de la API: un lead con 0,51 es `seguimiento`. Si negocio aprueba otros cortes, cambiarlos en la configuración y actualizar esta entrada; no tocar el código del nodo.
 
-**Código afectado:** `08_agente/triage/` (nodo `decidir`).
+**Actualización (01/01/2027):** `03_notebooks/10_Eleccion_del_Corte.ipynb` elige un corte a partir de la capacidad del equipo. Si puede contactar al 40% de los leads (supuesto del proyecto), el corte es 0,39 y alcanza al 82% de los compradores en validación cruzada. Los niveles del agente no cambian: `contactar_ya` (25% de los leads, 59% de los compradores) entra en esa capacidad, pero sumado a `seguimiento` llega al 46%. Por eso dentro de `seguimiento` conviene ordenar por score. Si se conocieran los costos, el corte sería `costo / ganancia`: 0,30 equivale a que contactar cuesta el 30% de lo que deja una venta. El modelo predice quién compra, no quién compra gracias al contacto.
+
+**Código afectado:** `08_agente/triage/` (nodo `decidir`), `03_notebooks/10_Eleccion_del_Corte.ipynb`.
 
 ---
 
