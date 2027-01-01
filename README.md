@@ -34,7 +34,8 @@ Sin un criterio objetivo, todos los leads parecen igual de importantes. Eso hace
 - Target: `compra`, clasificación binaria.
 - Positivos: **37,48 %**; no se aplica balanceo porque la proporción no es extrema.
 - Predictoras finales: **40**, seleccionadas con RFECV y análisis de correlación.
-- Familia evaluada: **Logistic Regression**, priorizada por su explicabilidad para el equipo comercial. El modelo desplegado agrega **splines** cúbicos (6 nodos) a las 4 variables continuas para capturar efectos no lineales (DEC-019).
+- Familia elegida: **Logistic Regression**, priorizada por su explicabilidad para el equipo comercial. El modelo desplegado agrega **splines** cúbicos (6 nodos) a las 4 variables continuas para capturar efectos no lineales (DEC-019).
+- Comparación con árboles: un gradient boosting ajustado llega a un ROC AUC de 0,919 en validación cruzada, contra 0,914 de la logística en las mismas particiones. Se mantiene la logística porque la diferencia es chica y permite explicar cada score con exactitud ([`11_Comparacion_Arboles.ipynb`](03_notebooks/11_Comparacion_Arboles.ipynb)).
 - Configuración: `C=1.2229`, `penalty="l2"`, `solver="saga"`, `max_iter=5000`, entrenada con el 70 % de los leads.
 - ROC AUC medio en validación cruzada (desarrollo): **0,9106** (la logística lineal daba 0,8919).
 - Validación externa (`02_datos/02_Validacion/validation.pkl`, 2.722 leads no vistos): ROC AUC **0,910**, frente a 0,887 de la logística lineal. Con el corte 0,39, precisión 0,768 y recall 0,814. Detalle en `06_resultados/Modelizacion/evaluacion_validacion.json`.
