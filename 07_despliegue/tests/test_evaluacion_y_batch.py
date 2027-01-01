@@ -10,6 +10,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import reentrenar
+import reglas
+
 ROOT = Path(__file__).resolve().parents[2]
 LEADS = ROOT / "02_datos" / "01_Originales" / "Leads.csv"
 BATCH = ROOT / "07_despliegue" / "02_produccion_scoring.py"
@@ -74,7 +77,7 @@ def test_el_batch_genera_scores_y_rechaza_extremos(tmp_path):
 
 
 def test_la_evaluacion_registrada_corresponde_al_artefacto_y_la_ficha_la_refleja():
-    """Fails after a retrain until 03_evaluar_validacion.py is rerun and the model card updated."""
+    """Fails after a retrain done outside reentrenar.py, which refreshes the evaluation and the model card."""
     import hashlib
     import json
 
@@ -86,9 +89,36 @@ def test_la_evaluacion_registrada_corresponde_al_artefacto_y_la_ficha_la_refleja
         "evaluacion_validacion.json es de otro artefacto: ejecutá 03_evaluar_validacion.py"
     )
 
-    ficha = (ROOT / "07_despliegue" / "mcp_server" / "ficha_modelo.md").read_text(encoding="utf-8")
+    ficha = reentrenar.FICHA_PATH.read_text(encoding="utf-8")
+    assert reentrenar.cifras_actuales() in ficha, "la ficha tiene cifras viejas: ejecutá reentrenar.py"
     m = evaluacion["metricas"]
     auc = f"{m['roc_auc']:.3f}".replace(".", ",")
-    assert f"AUC): {auc}" in ficha, f"la ficha no muestra el AUC {auc} de evaluacion_validacion.json"
+    assert f"AUC): {auc}" in ficha
     assert f"{round(m['precision'] * 100)} compran" in ficha
     assert f"detecta {round(m['recall'] * 100)}" in ficha
+
+
+def test_reemplazar_cifras_solo_cambia_el_bloque_marcado():
+    ficha = f"antes\n{reentrenar.INICIO}\nviejo\n{reentrenar.FIN}\ndespués\n"
+
+    nueva = reentrenar.reemplazar_cifras(ficha, "nuevo")
+
+    assert nueva == ficha.replace("viejo", "nuevo")
+
+
+def test_los_extremos_se_separan_por_cualquiera_de_los_maximos_y_un_faltante_se_acepta():
+    df = pd.DataFrame({
+        "visitas_total": [30, 31, 1, np.nan], "paginas_vistas_visita": [20, 1, 21, np.nan],
+    })
+
+    aceptados, rechazados = reglas.prepara_datos(df)
+
+    assert list(aceptados.index) == [0, 3]
+    assert list(rechazados.index) == [1, 2]
+    assert set(rechazados["motivo_rechazo"]) == {"extremo_aprobado"}
+
+
+def test_la_ficha_menciona_los_maximos_vigentes():
+    ficha = reentrenar.FICHA_PATH.read_text(encoding="utf-8")
+    assert f"más de {reglas.MAXIMOS['visitas_total']} visitas" in ficha
+    assert f"más de {reglas.MAXIMOS['paginas_vistas_visita']} páginas" in ficha

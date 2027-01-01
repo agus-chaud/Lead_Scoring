@@ -4,18 +4,11 @@ from pathlib import Path
 import cloudpickle
 import pandas as pd
 
-ARTEFACTO_PATH = Path("07_despliegue/artefacto_pipeline.pkl")
+from reglas import UMBRAL, prepara_datos
+
+ARTEFACTO_PATH = Path(__file__).resolve().parent / "artefacto_pipeline.pkl"
 ID_COLUMN = "id"
 SEP = ";"
-UMBRAL = 0.5  # Default business threshold; review with Commercial before deployment.
-
-
-def prepara_datos(df):
-    mask_extremos = (df["visitas_total"] > 30) | (df["paginas_vistas_visita"] > 20)
-    aceptados = df.loc[~mask_extremos].copy()
-    rechazados = df.loc[mask_extremos].copy()
-    rechazados["motivo_rechazo"] = "extremo_aprobado"
-    return aceptados, rechazados
 
 
 parser = argparse.ArgumentParser(description="Genera scores para leads nuevos.")

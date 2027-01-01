@@ -6,7 +6,7 @@ Inference path (what the notebooks decided, notebooks 07 and 08):
 
 Only the splines and the logistic regression are fitted here, on the 70% training split (random_state=42).
 The 30% validation split (02_datos/02_Validacion/validation.pkl) is never used for fitting.
-Run it from anywhere:  python 07_despliegue/01_reentrenamiento.py
+Normally run through reentrenar.py, which also refreshes what depends on the model.
 """
 from __future__ import annotations
 
@@ -23,6 +23,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, SplineTransformer
+
+from reglas import prepara_datos
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV_PATH = ROOT / "02_datos" / "01_Originales" / "Leads.csv"
@@ -64,14 +66,6 @@ COLUMNAS_SIN_API = {
     "no_llamar", "conociste_google", "conociste_facebook", "conociste_referencias",
     "conociste_revista", "conociste_periodico", "conociste_youtube",
 }
-
-
-def prepara_datos(df):
-    mask_extremos = (df["visitas_total"] > 30) | (df["paginas_vistas_visita"] > 20)
-    aceptados = df.loc[~mask_extremos].copy()
-    rechazados = df.loc[mask_extremos].copy()
-    rechazados["motivo_rechazo"] = "extremo_aprobado"
-    return aceptados, rechazados
 
 
 def preparar_leads(df, pasos, reglas, columnas_requeridas, imputaciones_extra):

@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from reglas import MAXIMOS
+
 
 class RegistroEntrada(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
@@ -12,9 +14,9 @@ class RegistroEntrada(BaseModel):
     origen: Annotated[str | None, Field(default=None, alias="origen")]
     fuente: Annotated[str | None, Field(default=None, alias="fuente")]
     no_enviar_email: Annotated[str | None, Field(default=None, alias="no_enviar_email")]
-    visitas_total: Annotated[float | None, Field(default=None, alias="visitas_total", ge=0, le=30)]
+    visitas_total: Annotated[float | None, Field(default=None, alias="visitas_total", ge=0, le=MAXIMOS["visitas_total"])]
     tiempo_en_site_total: Annotated[float | None, Field(default=None, alias="tiempo_en_site_total", ge=0)]
-    paginas_vistas_visita: Annotated[float | None, Field(default=None, alias="paginas_vistas_visita", ge=0, le=20)]
+    paginas_vistas_visita: Annotated[float | None, Field(default=None, alias="paginas_vistas_visita", ge=0, le=MAXIMOS["paginas_vistas_visita"])]
     ult_actividad: Annotated[str | None, Field(default=None, alias="ult_actividad")]
     ambito: Annotated[str | None, Field(default=None, alias="ambito")]
     ocupacion: Annotated[str | None, Field(default=None, alias="ocupacion")]

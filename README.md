@@ -55,6 +55,7 @@ CSV crudo → control de extremos → calidad y reglas de categorías → prepro
 - `07_despliegue/01_reentrenamiento.py` sigue el contrato de `07_despliegue/pre-produccion/00_manifiesto_preproduccion.json` (DEC-016) y la configuración de `06_resultados/Modelizacion/config_mejor_modelo.json` (DEC-019): reutiliza el preprocesador congelado y las 40 variables finalistas, reentrena solo los splines y la regresión logística con el 70 % de los leads y serializa el artefacto.
 - `07_despliegue/03_evaluar_validacion.py` evalúa el artefacto sobre `validation.pkl`. Ejecutalo una sola vez después de reentrenar y no ajustes el modelo a partir del resultado.
 - `07_despliegue/02_produccion_scoring.py` carga el artefacto y genera un CSV con `id`, `score` y `prediccion`.
+- `07_despliegue/reglas.json` guarda el corte de `prediccion` y los máximos aceptados. Lo leen el entrenamiento, el batch, la API, el servidor MCP y el agente, así que cambiar una regla es tocar un solo archivo.
 - `07_despliegue/api/` expone el mismo motor mediante FastAPI con `POST /predict`, `POST /explain`, `GET /health` y `GET /debug`.
 - Los leads excluidos por extremos se escriben en un CSV separado en batch; la API los rechaza con HTTP 422.
 
@@ -66,16 +67,13 @@ CSV crudo → control de extremos → calidad y reglas de categorías → prepro
    pip install -r requirements.txt
    ```
 
-2. Reentrená y generá el artefacto del pipeline. La API lee su propia copia y su referencia de explicaciones, así que hay que actualizarlas:
+2. Reentrená el modelo. Un solo comando entrena, regenera la referencia de `/explain`, evalúa en `validation.pkl` y actualiza las cifras de la ficha del modelo:
 
    ```bash
-   python 07_despliegue/01_reentrenamiento.py
-   cp 07_despliegue/artefacto_pipeline.pkl 07_despliegue/api/artefacto_pipeline.pkl
-   cd 07_despliegue && python -m api.generar_referencia
-   python 03_evaluar_validacion.py
+   python 07_despliegue/reentrenar.py
    ```
 
-   **Después de cada reentrenamiento actualizá a mano las cifras de rendimiento de `07_despliegue/mcp_server/ficha_modelo.md`** (AUC, precisión, recall y top-k) con lo que escribe `06_resultados/Modelizacion/evaluacion_validacion.json`. Esos números no se actualizan solos. El test `07_despliegue/tests/test_evaluacion_y_batch.py` falla si el JSON es de otro artefacto o si la ficha muestra un AUC, una precisión o un recall distintos a los del JSON; si falla tras reentrenar, es el recordatorio de este paso.
+   Después actualizá a mano las cifras de este README y, si cambió `config_mejor_modelo.json`, la descripción del modelo en la ficha. Los tests de `07_despliegue/` fallan si la evaluación o las cifras de la ficha son de otro modelo.
 
 3. Generá scores para leads nuevos:
 
@@ -162,7 +160,7 @@ Herramientas: `score_lead` (un lead), `score_leads` (lote), `explain_score` (por
 
 `explain_score` usa el endpoint `POST /explain` de la API (DEC-017). Descompone el score en el aporte de cada variable **frente a un lead promedio** (el promedio de los 6.360 leads de entrenamiento, 29,2% de score). La descomposición es exacta porque el modelo es una regresión logística: con splines, cada variable continua aporta la suma de sus columnas de curva. Un factor `x0,11` significa que esa variable reduce las chances de compra a un 11% de las de un lead típico.
 
-La referencia vive en `07_despliegue/api/referencia_explicacion.json`. Si reentrenás el modelo, regenerala desde `07_despliegue/`; mientras no coincida con el modelo, `/explain` falla con un mensaje que lo indica:
+La referencia vive en `07_despliegue/api/referencia_explicacion.json`. `reentrenar.py` la regenera. Para hacerlo por separado, ejecutá este comando desde `07_despliegue/`; mientras no coincida con el modelo, `/explain` falla con un mensaje que lo indica:
 
 ```bash
 python -m api.generar_referencia
@@ -205,6 +203,8 @@ Con la API levantada, desde `08_agente/`: `python -m triage --input ejemplos/lea
 - `05_modelos/`: preprocesadores y modelos del proyecto.
 - `06_resultados/`: informes, rankings, configuraciones y gráficos.
 - `07_despliegue/pre-produccion/00_manifiesto_preproduccion.json`: contrato del pipeline.
+- `07_despliegue/reentrenar.py`: comando único de reentrenamiento, evaluación y actualización de la ficha.
+- `07_despliegue/reglas.json` y `reglas.py`: reglas compartidas (corte y máximos).
 - `07_despliegue/01_reentrenamiento.py`: reentrenamiento y serialización del pipeline.
 - `07_despliegue/02_produccion_scoring.py`: scoring batch de datos nuevos.
 - `07_despliegue/api/`: API FastAPI, contrato, payload de prueba, cliente de ejemplo, referencia de explicaciones y sus tests.

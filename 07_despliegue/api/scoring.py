@@ -11,19 +11,12 @@ import cloudpickle
 import numpy as np
 import pandas as pd
 
+from reglas import UMBRAL, prepara_datos
+
 BASE_DIR = Path(__file__).resolve().parent
-ARTEFACTO_PATH = BASE_DIR / "artefacto_pipeline.pkl"
+ARTEFACTO_PATH = BASE_DIR.parent / "artefacto_pipeline.pkl"
 ID_COLUMN = "id"
 REFERENCIA_PATH = BASE_DIR / "referencia_explicacion.json"
-UMBRAL = 0.5
-
-
-def prepara_datos(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    mask_extremos = (df["visitas_total"] > 30) | (df["paginas_vistas_visita"] > 20)
-    aceptados = df.loc[~mask_extremos].copy()
-    rechazados = df.loc[mask_extremos].copy()
-    rechazados["motivo_rechazo"] = "extremo_aprobado"
-    return aceptados, rechazados
 
 
 with ARTEFACTO_PATH.open("rb") as archivo:

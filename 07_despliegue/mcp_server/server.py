@@ -5,6 +5,7 @@ The server holds no model logic: every score comes from the FastAPI service
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -15,15 +16,16 @@ from mcp.server.fastmcp.exceptions import ToolError
 
 API_URL = os.getenv("SCORING_API_URL", "http://127.0.0.1:8000")
 TIMEOUT_SECONDS = 15.0
-# Mirrors UMBRAL in api/scoring.py: the API only returns the 0/1 prediction.
-UMBRAL = 0.5
+# Same file the API reads; only the values, no model code.
+REGLAS = json.loads((Path(__file__).resolve().parents[1] / "reglas.json").read_text(encoding="utf-8"))
+UMBRAL = REGLAS["umbral_prediccion"]
 
 # Overridden in tests to avoid real network calls.
 _transport: httpx.AsyncBaseTransport | None = None
 
 mcp = FastMCP("lead-scoring")
 
-VARIABLES_DOC = """\
+VARIABLES_DOC = f"""\
 # Variables de entrada del scoring de leads
 
 Todas son opcionales salvo `id` (si no se informa, se usa 0). Un campo ausente
@@ -35,9 +37,9 @@ se trata como dato faltante y el pipeline lo imputa. Los números no pueden ser 
 | origen | texto | Canal de origen del lead (p. ej. "API", "Lead Add Form"). |
 | fuente | texto | Fuente de tráfico (p. ej. "Google", "Direct Traffic", "Chat", "Organic Search"). |
 | no_enviar_email | texto | "Yes" / "No". |
-| visitas_total | número | Máximo 30. Valores mayores son rechazados por la API. |
+| visitas_total | número | Máximo {REGLAS['maximos']['visitas_total']}. Valores mayores son rechazados por la API. |
 | tiempo_en_site_total | número | Tiempo total en el sitio, en segundos. |
-| paginas_vistas_visita | número | Máximo 20. Valores mayores son rechazados por la API. |
+| paginas_vistas_visita | número | Máximo {REGLAS['maximos']['paginas_vistas_visita']}. Valores mayores son rechazados por la API. |
 | ult_actividad | texto | Última actividad registrada del lead. |
 | ambito | texto | Ámbito del lead. |
 | ocupacion | texto | Ocupación declarada. |
@@ -48,8 +50,8 @@ se trata como dato faltante y el pipeline lo imputa. Los números no pueden ser 
 ## Cómo leer el resultado
 
 - `score`: probabilidad estimada de compra (0 a 1).
-- `prediccion`: 1 si `score` >= 0,5, si no 0.
-- `umbral`: el corte usado (0,5).
+- `prediccion`: 1 si `score` >= {str(UMBRAL).replace('.', ',')}, si no 0.
+- `umbral`: el corte usado ({str(UMBRAL).replace('.', ',')}).
 - `avisos`: valores de texto que el modelo no vio al entrenar. El score se calcula igual, pero es
   menos confiable; revisá si el valor está mal escrito.
 

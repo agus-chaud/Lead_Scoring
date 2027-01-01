@@ -20,11 +20,14 @@ Configuración actual: penalización L2, C = 1,22, splines cúbicos con 6 nodos.
 
 ## Qué tan bien funciona
 
+<!-- cifras:inicio (las escribe 07_despliegue/reentrenar.py) -->
 Medido una sola vez sobre 2.722 leads que el modelo nunca vio (el 30% reservado para validar):
 
-- **Capacidad de ordenar (AUC): 0,910.** Si tomás un lead que compró y uno que no, el modelo le da más score al comprador el 91,0% de las veces. Durante el desarrollo, con validación cruzada, había dado 0,911: los dos números son consistentes.
+- **Capacidad de ordenar (AUC): 0,910.** Si tomás un lead que compró y uno que no, el modelo le da más score al comprador el 91,0% de las veces. Durante el desarrollo, con validación cruzada, había dado 0,911.
 - **Si se prioriza por score:** entre el 10% de leads con más score compra el 97% y se capturan el 26% de todos los compradores. En el 20% superior compra el 92% (48% de los compradores). En el 30% superior compra el 85% (67% de los compradores). Sin modelo, compra el 37,9%.
 - **Con el corte en 0,5:** acierta 84 de cada 100 leads. De cada 100 que marca como compradores, 81 compran (precisión). De cada 100 compradores reales, detecta 76 (recall).
+<!-- cifras:fin -->
+
 - **Contra el modelo anterior** (regresión logística sin splines), sobre los mismos leads: el AUC sube de 0,887 a 0,910 y el recall de 71 a 76 de cada 100 compradores.
 
 El modelo desplegado se entrenó solo con el 70% de los datos, así que estas cifras no están contaminadas por haber visto los leads evaluados.

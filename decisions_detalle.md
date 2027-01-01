@@ -270,9 +270,11 @@
 
 **Por qué la descartamos:** Duplicar el modelo crearía una segunda fuente de verdad que se desalinea (como ocurrió entre notebooks y producción, DEC-016). Un LLM que calcule el score no es auditable.
 
-**Conclusión:** La versión de `mcp` queda fijada en 1.30.0 porque la 2.x renombró `FastMCP` a `MCPServer`; el servidor declara `httpx` porque el SDK ya no lo incluye. El umbral 0,5 está duplicado en `server.py` y en `api/scoring.py`. La ficha del modelo se mantiene a mano: las cifras de rendimiento no se actualizan solas. Tras cada reentrenamiento hay que ejecutar `03_evaluar_validacion.py` y copiar AUC, precisión, recall y top-k a la ficha. Dos tests lo vigilan: `test_ficha.py` compara los parámetros con el modelo real, y `test_evaluacion_y_batch.py` falla si `evaluacion_validacion.json` es de otro artefacto o si la ficha muestra un AUC, una precisión o un recall distintos a los del JSON.
+**Conclusión:** La versión de `mcp` queda fijada en 1.30.0 porque la 2.x renombró `FastMCP` a `MCPServer`; el servidor declara `httpx` porque el SDK ya no lo incluye. El umbral 0,5 está duplicado en `server.py` y en `api/scoring.py`. La ficha del modelo se mantiene a mano: las cifras de rendimiento no se actualizan solas. Tras cada reentrenamiento hay que ejecutar `03_evaluar_validacion.py` y copiar AUC, precisión, recall y top-k a la ficha. (Desde el 31/12/2026 ya no aplica; ver la actualización.) Dos tests lo vigilan: `test_ficha.py` compara los parámetros con el modelo real, y `test_evaluacion_y_batch.py` falla si `evaluacion_validacion.json` es de otro artefacto o si la ficha muestra un AUC, una precisión o un recall distintos a los del JSON.
 
-**Código afectado:** `07_despliegue/mcp_server/`.
+**Actualización (31/12/2026), reglas y reentrenamiento unificados:** El corte de `prediccion` y los máximos aceptados estaban copiados en los scripts, la API, el servidor MCP y el agente. Ahora viven en `07_despliegue/reglas.json`, que leen todos; el servidor MCP y el agente leen solo los valores, sin importar código del modelo. La API usa el artefacto de `07_despliegue/` y se eliminó su copia. `reentrenar.py` reemplaza los cuatro comandos manuales y escribe las cifras de la ficha entre marcas.
+
+**Código afectado:** `07_despliegue/mcp_server/`, `07_despliegue/reglas.json`, `07_despliegue/reglas.py`, `07_despliegue/reentrenar.py`.
 
 ## DEC-019: Regresión logística con splines en producción
 
